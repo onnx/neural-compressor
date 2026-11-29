@@ -118,7 +118,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
-      name: ${{ inputs.publish == 'pypi' && 'pypi-release' || 'testpypi-release' }}
+      name: ${{ inputs.publish }}
       url: ${{ inputs.publish == 'pypi' && 'https://pypi.org/p/onnx-neural-compressor' || 'https://test.pypi.org/p/onnx-neural-compressor' }}
     permissions:
       contents: read
