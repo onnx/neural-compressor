@@ -20,7 +20,7 @@ change does not select a new release or make that version publishable again.
 
 ## One-time administrator setup
 
-Create GitHub environments `testpypi-release` and `pypi-release`, with required
+Create GitHub environments `testpypi` and `pypi`, with required
 release reviewers and deployment branch restrictions allowing only `rel-*`.
 Configure branch protection for release branches; it is not created by the YAML.
 
@@ -31,8 +31,8 @@ TestPyPI and PyPI with:
 | --- | --- |
 | Owner | `onnx` |
 | Repository | `neural-compressor` |
-| Workflow filename | `create_release.yml` |
-| Environment | `testpypi-release` or `pypi-release`, respectively |
+| Workflow filename | `release.yml` |
+| Environment | `testpypi` or `pypi`, respectively |
 
 See [PyPI's Trusted Publishing instructions](https://docs.pypi.org/trusted-publishers/using-a-publisher/).
 No PyPI token or password is stored in GitHub. These settings need administrator
@@ -90,7 +90,7 @@ python -m twine check --strict dist/*
 4. When ready, remove `rcN` in a reviewed PR on the release branch. Run a dry build,
    draft release notes, and create the immutable `vX.Y.Z` tag at the tested commit.
 5. Dispatch with `build_mode: release` and `publish: pypi`. After all artifact checks
-   pass, approve the `pypi-release` deployment. The job attests and uploads the exact
+   pass, approve the `pypi` deployment. The job attests and uploads the exact
    artifacts tested in that workflow run; it does not rebuild or check out code.
 6. Publish the GitHub release notes and announce the release through the project's
    usual channels. Merge any release-only fixes back into `main`.
