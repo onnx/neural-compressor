@@ -155,6 +155,31 @@ def static_quantize_entry(
 
 
 ###################### SmoothQuant Entry ##################################
+_SMOOTHQUANT_EXTRA_OPTION_PARAMS = {
+    "SmoothQuantAlpha": "alpha",
+    "SmoothQuantFolding": "folding",
+    "SmoothQuantOpTypes": "op_types",
+    "SmoothQuantCalibIter": "calib_iter",
+    "SmoothQuantScalesPerOp": "scales_per_op",
+    "AutoAlphaArgs": "auto_alpha_args",
+}
+
+
+def _smoothquant_transform_params(quant_config):
+    """Return the configured arguments accepted by ``Smoother.transform``."""
+    if isinstance(quant_config, config.SmoothQuantConfig):
+        params = quant_config.get_model_params_dict()
+        params["op_types"] = quant_config.op_types
+        return params
+
+    extra_options = getattr(quant_config, "extra_options", None) or {}
+    return {
+        parameter: extra_options[option]
+        for option, parameter in _SMOOTHQUANT_EXTRA_OPTION_PARAMS.items()
+        if option in extra_options and extra_options[option] is not None
+    }
+
+
 @utility.register_algo(name=constants.SMOOTH_QUANT)
 def smooth_quant_entry(
     model: Union[pathlib.Path, str],
@@ -177,7 +202,7 @@ def smooth_quant_entry(
         calibration_data_reader,
         execution_provider=getattr(quant_config, "execution_provider", "CPUExecutionProvider"),
     )
-    smoothed_model = smoother.transform(**quant_config.get_model_params_dict())
+    smoothed_model = smoother.transform(**_smoothquant_transform_params(quant_config))
     with tempfile.TemporaryDirectory(prefix="ort.quant.") as tmp_dir:
         # ORT quant API requires str input
         onnx.save_model(
