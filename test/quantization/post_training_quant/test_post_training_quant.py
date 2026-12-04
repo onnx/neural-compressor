@@ -80,7 +80,8 @@ class TestPostTrainingQuant(unittest.TestCase):
     def tearDownClass(self):
         shutil.rmtree("./model", ignore_errors=True)
         os.remove("quant.onnx")
-        os.remove("quant.onnx_data")
+        if os.path.exists("quant.onnx_data"):
+            os.remove("quant.onnx_data")
 
     def test_static_quant(self):
         cfg = config.StaticQuantConfig(
