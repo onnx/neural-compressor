@@ -27,6 +27,8 @@
   folding, operation types, calibration iterations, per-operation scales, and
   auto-alpha settings previously fell back silently to transform defaults. Native
   `SmoothQuantConfig` parameters remain supported.
+- SmoothQuant calibration now runs on the configured execution provider.
+  Previously it always used `CPUExecutionProvider`, whatever provider was requested.
 - SmoothQuant auto-alpha tuning now scores every candidate alpha on the same first
   `calib_iter` calibration samples. Previously calibration had already consumed the
   data reader, so candidates were scored on leftover samples or on none, and the

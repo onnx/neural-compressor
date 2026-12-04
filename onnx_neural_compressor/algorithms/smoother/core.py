@@ -188,7 +188,7 @@ class Smoother:
             self.model,
             self.dataloader,
             iterations=list(range(0, iterations)),
-            execution_provider=self.providers,
+            providers=self.providers,
         )
 
         self.max_vals_per_channel, self.shape_info, self.tensors_to_node = sq_calibrator.calib_smooth(
