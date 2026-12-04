@@ -1,6 +1,11 @@
 # Release notes
 
-## Unreleased
+## 1.1.0 (unreleased)
+
+First release since 1.0 (August 2024). It brings support for current Python, NumPy 2
+and ONNX Runtime versions, fixes several quantization options that were accepted but
+ignored, and moves releases to tested, manually approved publication. Python 3.10 is no
+longer supported.
 
 ### Compatibility changes
 
@@ -19,6 +24,15 @@
   Python 3.14 runs the portable suite and installed quantization checks while
   released Optimum exporters lack Python 3.14 support. Exporter constraints may
   select an older Transformers version than a runtime-only install.
+
+### New features
+
+- Weight-only quantization (RTN, GPTQ, AWQ) can produce the QDQ format with
+  `quant_format=QuantFormat.QDQ`. This requires ONNX Runtime >= 1.19, a model opset
+  >= 21, and 4- or 8-bit weights; otherwise the QOperator format is used.
+  See [#35](https://github.com/onnx/neural-compressor/pull/35) and
+  [#78](https://github.com/onnx/neural-compressor/pull/78).
+- New Stable Diffusion v1.5 example. See [#34](https://github.com/onnx/neural-compressor/pull/34).
 
 ### Quantization fixes
 
@@ -44,6 +58,21 @@
   which can change quantized model contents and inference results. The default
   remains `reduce_range=False`. Revalidate accuracy when regenerating models that
   explicitly request reduced range. See [#56](https://github.com/onnx/neural-compressor/pull/56).
+- 8-bit weight-only quantization with `quant_format=QuantFormat.QDQ` now stores integer
+  weights. Previously all non-4-bit weights stayed float32 (simulated quantization), so
+  the model did not get smaller. That fallback, still used for 8-bit QOperator, now logs
+  a warning. See [#78](https://github.com/onnx/neural-compressor/pull/78).
+- `quantize()` keeps single-file models as single files instead of always writing an
+  `.onnx_data` file, accepts an in-memory `onnx.ModelProto` as declared, and runs its
+  graph optimization explicitly on `CPUExecutionProvider`.
+  See [#79](https://github.com/onnx/neural-compressor/pull/79).
+
+### Other fixes
+
+- Importing `onnx_neural_compressor.quantization` no longer fails on current Windows,
+  which no longer ships `wmic`. See [#52](https://github.com/onnx/neural-compressor/pull/52).
+- Automatic execution-provider detection now returns `DmlExecutionProvider` for DirectML
+  instead of `DnnlExecutionProvider`. See [#40](https://github.com/onnx/neural-compressor/pull/40).
 
 ### Packaging and releases
 
@@ -52,5 +81,24 @@
 - Release CI validates wheels and source archives before manual publication through
   PyPI Trusted Publishing. See [the release process](Releasing.md).
 
-The next release number has not been selected. The checked-in `1.0.0` is equivalent
-to the already published `1.0` and cannot be published again as a new release.
+### Project infrastructure
+
+- CI runs on GitHub Actions, replacing Azure Pipelines, including model smoke tests and
+  coverage ([#54](https://github.com/onnx/neural-compressor/pull/54)).
+- Ruff replaces the previous linters and now rejects unused imports
+  ([#59](https://github.com/onnx/neural-compressor/pull/59),
+  [#74](https://github.com/onnx/neural-compressor/pull/74)). CodeQL, zizmor and Dependabot
+  check the code and workflows.
+
+### Known issues
+
+These limitations are tracked in [#69](https://github.com/onnx/neural-compressor/issues/69):
+
+- SmoothQuant requires all calibration samples to have the same shape; variable-length
+  inputs are not supported.
+- SmoothQuant auto-alpha tuning creates a new inference session for every candidate alpha and layer,
+  which is slow and memory-intensive on large models.
+- Static quantization with entropy or percentile calibration keeps the activations of every calibration sample in
+  memory until all samples are read, so peak memory grows with the calibration set size.
+
+Full list of changes: [v1.0...main](https://github.com/onnx/neural-compressor/compare/v1.0...main).
