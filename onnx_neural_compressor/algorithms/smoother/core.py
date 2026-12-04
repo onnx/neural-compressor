@@ -64,10 +64,13 @@ def _alpha_search_space(alpha_min, alpha_max, alpha_step):
         )
     if not alpha_step > 0:
         raise ValueError(f"auto-alpha alpha_step must be positive, got {alpha_step}.")
-    # The tolerance keeps a step that lands on alpha_max from being lost to rounding.
+    # The tolerance keeps a step that lands on alpha_max from being lost to
+    # floating-point division. Preserve the caller's endpoints exactly; only
+    # generated interior candidates are rounded to suppress arithmetic drift.
     steps = math.floor((alpha_max - alpha_min) / alpha_step + 1e-9)
-    alphas = [min(round(alpha_min + k * alpha_step, 10), alpha_max) for k in range(steps + 1)]
-    if not math.isclose(alphas[-1], alpha_max, rel_tol=0.0, abs_tol=1e-9):
+    alphas = [alpha_min]
+    alphas.extend(max(alpha_min, min(round(alpha_min + k * alpha_step, 10), alpha_max)) for k in range(1, steps + 1))
+    if alphas[-1] != alpha_max:
         alphas.append(alpha_max)
     return alphas
 
@@ -216,7 +219,7 @@ class Smoother:
             self.model,
             self.dataloader,
             iterations=list(range(0, iterations)),
-            execution_provider=self.providers,
+            providers=self.providers,
         )
 
         self.max_vals_per_channel, self.shape_info, self.tensors_to_node = sq_calibrator.calib_smooth(

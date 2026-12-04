@@ -36,6 +36,21 @@ def test_alpha_search_space(alpha_min, alpha_max, alpha_step, expected):
 
 
 @pytest.mark.parametrize(
+    ("alpha_min", "alpha_max"),
+    [
+        (0.1 + 0.2, 0.7),
+        (0.3, 0.7000000005),
+    ],
+)
+def test_alpha_search_space_preserves_exact_non_rounded_bounds(alpha_min, alpha_max):
+    alphas = core._alpha_search_space(alpha_min, alpha_max, 0.05)
+
+    assert alphas[0] == alpha_min
+    assert alphas[-1] == alpha_max
+    assert all(alpha_min <= alpha <= alpha_max for alpha in alphas)
+
+
+@pytest.mark.parametrize(
     ("alpha_min", "alpha_max", "alpha_step"),
     [
         (0.7, 0.3, 0.05),  # empty range
