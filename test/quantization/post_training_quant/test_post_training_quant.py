@@ -12,12 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import functools
 import glob
 import os
 import shutil
 import unittest
-from unittest import mock
 
 import numpy as np
 import onnx
@@ -26,8 +24,6 @@ from optimum.exporters.onnx import main_export
 
 from onnx_neural_compressor import data_reader, quantization
 from onnx_neural_compressor.quantization import config
-
-from typing import Callable, Dict, List, Optional, Union  # isort: skip
 
 
 def fake_eval(model, eval_result_lst):

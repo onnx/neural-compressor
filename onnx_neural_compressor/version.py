@@ -14,3 +14,5 @@
 """Compatibility import for callers using onnx_neural_compressor.version."""
 
 from onnx_neural_compressor import __version__
+
+__all__ = ["__version__"]

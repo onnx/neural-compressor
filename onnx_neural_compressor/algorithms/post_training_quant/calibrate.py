@@ -20,10 +20,8 @@
 """Calibration for onnx models."""
 
 import copy
-import logging
 import os
 
-import numpy as np
 import onnx
 import onnxruntime
 from packaging import version

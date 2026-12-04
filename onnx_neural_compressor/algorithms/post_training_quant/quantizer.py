@@ -13,15 +13,12 @@
 # limitations under the License.
 """Quantizer for onnx models."""
 
-import copy
-import logging
 import os
 
 import numpy as np
 import onnx
-import onnxruntime as ort
 
-from onnx_neural_compressor import logger, onnx_model, utility
+from onnx_neural_compressor import __version__, logger, onnx_model, utility
 from onnx_neural_compressor.algorithms import utility as quant_utils
 from onnx_neural_compressor.algorithms.post_training_quant.operators import base_op
 
@@ -155,7 +152,7 @@ class Quantizer:
         self.model.remove_unused_nodes()
 
         self.model.model.producer_name = quant_utils.__producer__
-        self.model.model.producer_version = quant_utils.__version__
+        self.model.model.producer_version = __version__
 
     def _preprocess(self):
         quant_utils.remove_init_from_model_input(self.model)

@@ -22,7 +22,7 @@ import onnx
 import transformers
 from google.protobuf.message import EncodeError
 
-from onnx_neural_compressor import constants, logger, utility
+from onnx_neural_compressor import constants, logger
 
 
 class ONNXModel:

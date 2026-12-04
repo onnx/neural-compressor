@@ -22,9 +22,8 @@ import pathlib
 import numpy as np
 import onnx
 import onnxruntime as ort
-from packaging import version
 
-from onnx_neural_compressor import constants, data_reader, logger, onnx_model
+from onnx_neural_compressor import data_reader, logger, onnx_model
 from onnx_neural_compressor.algorithms import utility as quant_utils
 from onnx_neural_compressor.algorithms.weight_only import rtn
 

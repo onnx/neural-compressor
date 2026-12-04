@@ -18,11 +18,9 @@
 import os
 import pathlib
 
-import numpy as np
 import onnx
-import onnxruntime as ort
 
-from onnx_neural_compressor import constants, onnx_model, utility
+from onnx_neural_compressor import onnx_model, utility
 from onnx_neural_compressor.algorithms import utility as quant_utils
 from onnx_neural_compressor.algorithms.layer_wise import core
 
