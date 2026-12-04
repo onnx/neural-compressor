@@ -18,9 +18,21 @@ from typing import Union
 
 import onnx
 import onnxruntime as ort
+from google.protobuf.message import EncodeError
 
+from onnx_neural_compressor import constants
 from onnx_neural_compressor.quantization import algorithm_entry as algos
 from onnx_neural_compressor.quantization import config
+
+
+def _needs_external_data(model: onnx.ModelProto) -> bool:
+    """Return whether the model already uses external data or is too large for one protobuf file."""
+    if any(onnx.external_data_helper.uses_external_data(init) for init in model.graph.initializer):
+        return True
+    try:
+        return model.ByteSize() > constants.MAXIMUM_PROTOBUF
+    except EncodeError:
+        return True
 
 
 # ORT-like user-facing API
@@ -31,17 +43,34 @@ def quantize(
     optimization_level: ort.GraphOptimizationLevel = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC,
 ):
     with tempfile.TemporaryDirectory(prefix="ort.opt.") as tmp_dir:
+        if isinstance(model_input, onnx.ModelProto):
+            # The quantization entries and ONNX Runtime read the model from a file.
+            external_data = _needs_external_data(model_input)
+            input_path = pathlib.Path(tmp_dir).joinpath("input.onnx").as_posix()
+            onnx.save_model(
+                model_input,
+                input_path,
+                save_as_external_data=external_data,
+                all_tensors_to_one_file=True,
+                location="input.onnx_data",
+            )
+            model_input = input_path
+        else:
+            external_data = _needs_external_data(onnx.load(model_input, load_external_data=False))
+
         if optimization_level != ort.GraphOptimizationLevel.ORT_DISABLE_ALL:
             sess_options = ort.SessionOptions()
             sess_options.graph_optimization_level = optimization_level
             sess_options.optimized_model_filepath = pathlib.Path(tmp_dir).joinpath("opt.onnx").as_posix()
-            sess_options.add_session_config_entry(
-                "session.optimized_model_external_initializers_file_name", "opt.onnx_data"
-            )
-            sess_options.add_session_config_entry(
-                "session.optimized_model_external_initializers_min_size_in_bytes", "1024"
-            )
-            session = ort.InferenceSession(model_input, sess_options, provides=["CPUExecutionProvider"])
+            # Keep the input's storage format: a single-file model stays a single file.
+            if external_data:
+                sess_options.add_session_config_entry(
+                    "session.optimized_model_external_initializers_file_name", "opt.onnx_data"
+                )
+                sess_options.add_session_config_entry(
+                    "session.optimized_model_external_initializers_min_size_in_bytes", "1024"
+                )
+            session = ort.InferenceSession(str(model_input), sess_options, providers=["CPUExecutionProvider"])
             del session
             model_input = sess_options.optimized_model_filepath
 
