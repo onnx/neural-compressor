@@ -30,7 +30,8 @@ longer supported.
 - Weight-only quantization (RTN, GPTQ, AWQ) can produce the QDQ format with
   `quant_format=QuantFormat.QDQ`. This requires ONNX Runtime >= 1.19, a model opset
   >= 21, and 4- or 8-bit weights; otherwise the QOperator format is used.
-  See [#35](https://github.com/onnx/neural-compressor/pull/35).
+  See [#35](https://github.com/onnx/neural-compressor/pull/35) and
+  [#78](https://github.com/onnx/neural-compressor/pull/78).
 - New Stable Diffusion v1.5 example. See [#34](https://github.com/onnx/neural-compressor/pull/34).
 
 ### Quantization fixes
@@ -57,6 +58,14 @@ longer supported.
   which can change quantized model contents and inference results. The default
   remains `reduce_range=False`. Revalidate accuracy when regenerating models that
   explicitly request reduced range. See [#56](https://github.com/onnx/neural-compressor/pull/56).
+- 8-bit weight-only quantization with `quant_format=QuantFormat.QDQ` now stores integer
+  weights. Previously all non-4-bit weights stayed float32 (simulated quantization), so
+  the model did not get smaller. That fallback, still used for 8-bit QOperator, now logs
+  a warning. See [#78](https://github.com/onnx/neural-compressor/pull/78).
+- `quantize()` keeps single-file models as single files instead of always writing an
+  `.onnx_data` file, accepts an in-memory `onnx.ModelProto` as declared, and runs its
+  graph optimization explicitly on `CPUExecutionProvider`.
+  See [#79](https://github.com/onnx/neural-compressor/pull/79).
 
 ### Other fixes
 
