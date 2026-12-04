@@ -13,7 +13,7 @@
 # limitations under the License.
 """Base Operator."""
 
-from onnx_neural_compressor import constants, quantization
+from onnx_neural_compressor import constants
 
 OPERATORS = {
     "dynamic_quant": {},

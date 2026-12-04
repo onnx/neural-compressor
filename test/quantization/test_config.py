@@ -1,4 +1,3 @@
-import copy
 import json
 import os
 import shutil
@@ -8,8 +7,7 @@ import numpy as np
 import onnx
 from optimum.exporters.onnx import main_export
 
-from onnx_neural_compressor import logger, quantization, utility
-from onnx_neural_compressor.quantization import algorithm_entry as algos
+from onnx_neural_compressor import logger, quantization
 from onnx_neural_compressor.quantization import config, tuning
 
 

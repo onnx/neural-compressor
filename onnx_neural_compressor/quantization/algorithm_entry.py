@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import pathlib
+import sys
 import tempfile
 from typing import Union
 
@@ -24,7 +25,7 @@ from onnx_neural_compressor import constants, data_reader, logger, utility
 from onnx_neural_compressor.algorithms.post_training_quant import calibrate, quantizer
 from onnx_neural_compressor.algorithms.smoother import core
 from onnx_neural_compressor.algorithms.weight_only import awq, gptq, rtn
-from onnx_neural_compressor.quantization import QuantFormat, config
+from onnx_neural_compressor.quantization import config
 
 ort_version = version.Version(ort.__version__)
 
@@ -118,7 +119,7 @@ def static_quantize_entry(
     """The main entry to apply dynamic quantization."""
     if len(quant_config.op_types_to_quantize) == 0:
         logger.warning("No candidate op type to do quantization, exit.")
-        exit(0)
+        sys.exit(0)
     assert calibration_data_reader is not None, "Please provide calibration_data_reader"
     assert isinstance(calibration_data_reader, data_reader.CalibrationDataReader), (
         "Please follow onnx_neural_compressor/quantization/calibrate.py to implement calibration_data_reader"
@@ -243,7 +244,7 @@ def dynamic_quantize_entry(
     """The main entry to apply dynamic quantization."""
     if len(quant_config.op_types_to_quantize) == 0:
         logger.warning("No candidate op type to do quantization, exit.")
-        exit(0)
+        sys.exit(0)
 
     config_mapping = quant_config.to_config_mapping(model=model)
 

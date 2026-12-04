@@ -20,7 +20,7 @@ import tempfile
 import onnx
 import onnxruntime as ort
 
-from onnx_neural_compressor import data_reader, logger, onnx_model, utility
+from onnx_neural_compressor import data_reader, logger
 from onnx_neural_compressor.quantization import QuantFormat, config
 from onnx_neural_compressor.quantization import algorithm_entry as algos
 

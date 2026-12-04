@@ -33,6 +33,11 @@
   `calib_iter` calibration samples. Previously calibration had already consumed the
   data reader, so candidates were scored on leftover samples or on none, and the
   first candidate was usually selected. Auto-alpha results can change.
+- The SmoothQuant auto-alpha search space now includes both `alpha_min` and
+  `alpha_max` and never leaves that range. Previously, floating-point steps could
+  drop `alpha_max` (as with the default 0.3–0.7 range) or produce a value slightly
+  above it. Invalid ranges (outside [0, 1], `alpha_min > alpha_max`, or a
+  non-positive `alpha_step`) now raise `ValueError`.
 - Static and dynamic quantization now honor `reduce_range=True`, including
   per-channel weights. Previously the option was accepted but not forwarded to
   the quantizers. Explicit reduced-range requests now generate 7-bit weights,

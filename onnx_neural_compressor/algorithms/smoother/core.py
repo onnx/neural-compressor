@@ -14,6 +14,7 @@
 """Smoother for onnxrt."""
 
 import copy
+import math
 import os
 import pathlib
 
@@ -42,6 +43,36 @@ def _get_quant_dequant_output(model, input_data, output_data, providers):
     preds = sess.run(None, {model.graph.input[0].name: input_data})
     loss = np.sum(np.abs(output_data - preds) ** 2)
     return loss
+
+
+def _alpha_search_space(alpha_min, alpha_max, alpha_step):
+    """Return the auto-alpha candidates from alpha_min to alpha_max, both inclusive.
+
+    Candidates are alpha_min + k * alpha_step, rounded to suppress floating-point drift,
+    followed by alpha_max when the step does not land on it. No candidate lies outside
+    [alpha_min, alpha_max].
+
+    Args:
+        alpha_min (float): smallest candidate, in [0, 1].
+        alpha_max (float): largest candidate, in [alpha_min, 1].
+        alpha_step (float): positive distance between consecutive candidates.
+    """
+    if not 0.0 <= alpha_min <= alpha_max <= 1.0:
+        raise ValueError(
+            f"auto-alpha search space needs 0 <= alpha_min <= alpha_max <= 1, got alpha_min={alpha_min}, "
+            f"alpha_max={alpha_max}."
+        )
+    if not alpha_step > 0:
+        raise ValueError(f"auto-alpha alpha_step must be positive, got {alpha_step}.")
+    # The tolerance keeps a step that lands on alpha_max from being lost to
+    # floating-point division. Preserve the caller's endpoints exactly; only
+    # generated interior candidates are rounded to suppress arithmetic drift.
+    steps = math.floor((alpha_max - alpha_min) / alpha_step + 1e-9)
+    alphas = [alpha_min]
+    alphas.extend(max(alpha_min, min(round(alpha_min + k * alpha_step, 10), alpha_max)) for k in range(1, steps + 1))
+    if alphas[-1] != alpha_max:
+        alphas.append(alpha_max)
+    return alphas
 
 
 def _make_sub_graph(node, inits, input_data, output_data, opset, ir_version):
@@ -434,7 +465,7 @@ class Smoother:
         """
         logger.info("auto tuning alpha")
 
-        alpha_space = np.arange(alpha_min, alpha_max, alpha_step).tolist()
+        alpha_space = _alpha_search_space(alpha_min, alpha_max, alpha_step)
 
         optimal_alphas = {}
         if self.model.is_large_model:

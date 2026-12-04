@@ -9,7 +9,6 @@ import onnx
 import torch
 import torch.nn as nn
 import transformers
-from onnxruntime.transformers import fusion_options, optimizer
 from optimum.exporters.onnx import main_export
 
 from onnx_neural_compressor import logger, onnx_model

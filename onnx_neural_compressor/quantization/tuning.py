@@ -16,6 +16,7 @@ import copy
 import os
 import pathlib
 import shutil
+import sys
 import tempfile
 import traceback
 import uuid
@@ -517,7 +518,7 @@ def autotune(
         if "Unable to load from type '<class 'onnx.onnx_ml_pb2.ModelProto'>'" in str(e):
             logger.warning("Please pass model path to autotune API rather than onnx.ModelProto.")
         print(traceback.format_exc())
-        exit(0)
+        sys.exit(0)
 
     tuning_monitor.set_baseline(baseline)
     tuning_logger.tuning_start()
@@ -573,7 +574,7 @@ def autotune(
             "Don't find the quantized model which meets accuracy requirement. "
             "Please try other configs or adjust tolerable_loss."
         )
-        exit(0)
+        sys.exit(0)
 
     tmp_folder.cleanup()
     return best_quant_model

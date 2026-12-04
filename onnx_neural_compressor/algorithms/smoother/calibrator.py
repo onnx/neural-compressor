@@ -21,7 +21,7 @@ import numpy as np
 import onnx
 import onnxruntime
 
-from onnx_neural_compressor import data_reader, logger, onnx_model, utility
+from onnx_neural_compressor import data_reader, logger, onnx_model
 
 
 class Calibrator:
