@@ -55,5 +55,7 @@ def test_calibration_session_uses_requested_execution_provider(monkeypatch):
 
 
 def test_calibrator_rejects_unknown_arguments():
+    # The misspelling that hid the provider; passed dynamically because it is invalid on purpose.
+    misspelled = {"execution_provider": ["CPUExecutionProvider"]}
     with pytest.raises(TypeError):
-        calibrator.Calibrator(None, None, execution_provider=["CPUExecutionProvider"])
+        calibrator.Calibrator(None, None, **misspelled)
