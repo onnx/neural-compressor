@@ -18,7 +18,6 @@ from typing import Union
 
 import onnx
 import onnxruntime as ort
-from onnxruntime.quantization.quantize import QuantConfig
 
 from onnx_neural_compressor.quantization import algorithm_entry as algos
 from onnx_neural_compressor.quantization import config

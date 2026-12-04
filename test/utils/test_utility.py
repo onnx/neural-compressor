@@ -1,14 +1,9 @@
 """Tests for utility components."""
 
 import os
-import shutil
 import unittest
 
-import onnx
-import onnxruntime
-import onnxruntime.tools.symbolic_shape_infer as symbolic_shape_infer
-
-from onnx_neural_compressor import onnx_model, utility
+from onnx_neural_compressor import utility
 
 
 def find_onnx_file(folder_path):

@@ -21,7 +21,6 @@ import inspect
 import itertools
 import json
 import os
-import pathlib
 import re
 from abc import ABC, abstractmethod
 

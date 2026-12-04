@@ -17,7 +17,6 @@
 # pylint:disable=redefined-outer-name,logging-format-interpolation
 
 import argparse
-import collections
 import logging
 import os
 import re

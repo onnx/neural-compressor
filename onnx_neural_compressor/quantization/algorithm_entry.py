@@ -25,7 +25,7 @@ from onnx_neural_compressor import constants, data_reader, logger, utility
 from onnx_neural_compressor.algorithms.post_training_quant import calibrate, quantizer
 from onnx_neural_compressor.algorithms.smoother import core
 from onnx_neural_compressor.algorithms.weight_only import awq, gptq, rtn
-from onnx_neural_compressor.quantization import QuantFormat, config
+from onnx_neural_compressor.quantization import config
 
 ort_version = version.Version(ort.__version__)
 

@@ -21,7 +21,7 @@ import struct
 import numpy as np
 from packaging import version
 
-from onnx_neural_compressor import __version__, constants, utility
+from onnx_neural_compressor import constants, utility
 
 onnx = utility.LazyImport("onnx")
 ort = utility.LazyImport("onnxruntime")

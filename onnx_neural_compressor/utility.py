@@ -13,22 +13,17 @@
 # limitations under the License.
 
 import importlib
-import logging
 import os
-import pathlib
 import subprocess
-import time
 
 import cpuinfo
-import numpy as np
-import onnx
 import onnxruntime as ort
 import prettytable as pt
 import psutil
 
-from onnx_neural_compressor import constants, logger
+from onnx_neural_compressor import logger
 
-from typing import Callable, Dict, List, Tuple, Union  # isort: skip
+from typing import Callable, Dict  # isort: skip
 
 # Dictionary to store a mapping between algorithm names and corresponding algo implementation(function)
 algos_mapping: Dict[str, Callable] = {}
