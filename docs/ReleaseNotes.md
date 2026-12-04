@@ -22,6 +22,11 @@
 
 ### Quantization fixes
 
+- SmoothQuant settings supplied through the ONNX Runtime-style
+  `StaticQuantConfig.extra_options` API now reach the smoothing transform. Alpha,
+  folding, operation types, calibration iterations, per-operation scales, and
+  auto-alpha settings previously fell back silently to transform defaults. Native
+  `SmoothQuantConfig` parameters remain supported.
 - Static and dynamic quantization now honor `reduce_range=True`, including
   per-channel weights. Previously the option was accepted but not forwarded to
   the quantizers. Explicit reduced-range requests now generate 7-bit weights,
