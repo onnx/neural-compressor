@@ -410,12 +410,11 @@ class Smoother:
             inits = [self.model.get_initializer(i) for i in node.input if self.model.get_initializer(i) is not None]
 
             model = None
-            idx = 1
-            while True:
+            # Every candidate is scored on the same first `calib_iter` samples.
+            self.dataloader.rewind()
+            for _ in range(calib_iter):
                 inputs = self.dataloader.get_next()
                 if not inputs:
-                    break
-                if idx > calib_iter:
                     break
 
                 outputs = session.run(added_tensors, inputs)

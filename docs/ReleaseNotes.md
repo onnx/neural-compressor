@@ -42,6 +42,10 @@ longer supported.
   `SmoothQuantConfig` parameters remain supported.
 - SmoothQuant calibration now runs on the configured execution provider.
   Previously it always used `CPUExecutionProvider`, whatever provider was requested.
+- SmoothQuant auto-alpha tuning now scores every candidate alpha on the same first
+  `calib_iter` calibration samples. Previously calibration had already consumed the
+  data reader, so candidates were scored on leftover samples or on none, and the
+  first candidate was usually selected. Auto-alpha results can change.
 - The SmoothQuant auto-alpha search space now includes both `alpha_min` and
   `alpha_max` and never leaves that range. Previously, floating-point steps could
   drop `alpha_max` (as with the default 0.3–0.7 range) or produce a value slightly
