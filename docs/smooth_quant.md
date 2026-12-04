@@ -368,9 +368,9 @@ qconfig = config.StaticQuantConfig(
         "SmoothQuantAlpha": "auto",
         "SmoothQuantCalibIter": 1,
         "AutoAlphaArgs": {
-            "alpha_min": 0.3,  # min value of auto-tuning alpha search space
-            "alpha_max": 0.7,  # max value of auto-tuning alpha search space
-            "alpha_step": 0.05,  # step_size of auto-tuning alpha search space
+            "alpha_min": 0.3,  # smallest candidate alpha (inclusive)
+            "alpha_max": 0.7,  # largest candidate alpha (inclusive)
+            "alpha_step": 0.05,  # distance between candidates; must be positive
             "attn_method": "min",
         },
     },

@@ -29,6 +29,11 @@
   `SmoothQuantConfig` parameters remain supported.
 - SmoothQuant calibration now runs on the configured execution provider.
   Previously it always used `CPUExecutionProvider`, whatever provider was requested.
+- The SmoothQuant auto-alpha search space now includes both `alpha_min` and
+  `alpha_max` and never leaves that range. Previously, floating-point steps could
+  drop `alpha_max` (as with the default 0.3–0.7 range) or produce a value slightly
+  above it. Invalid ranges (outside [0, 1], `alpha_min > alpha_max`, or a
+  non-positive `alpha_step`) now raise `ValueError`.
 - Static and dynamic quantization now honor `reduce_range=True`, including
   per-channel weights. Previously the option was accepted but not forwarded to
   the quantizers. Explicit reduced-range requests now generate 7-bit weights,
