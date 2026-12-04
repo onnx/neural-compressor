@@ -27,6 +27,10 @@
   folding, operation types, calibration iterations, per-operation scales, and
   auto-alpha settings previously fell back silently to transform defaults. Native
   `SmoothQuantConfig` parameters remain supported.
+- SmoothQuant auto-alpha tuning now scores every candidate alpha on the same first
+  `calib_iter` calibration samples. Previously calibration had already consumed the
+  data reader, so candidates were scored on leftover samples or on none, and the
+  first candidate was usually selected. Auto-alpha results can change.
 - Static and dynamic quantization now honor `reduce_range=True`, including
   per-channel weights. Previously the option was accepted but not forwarded to
   the quantizers. Explicit reduced-range requests now generate 7-bit weights,
