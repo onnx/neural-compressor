@@ -818,6 +818,7 @@ class BaseWeightOnlyConfig(BaseConfig):
         model_info = self.get_model_info(model)
         if config_list is None:
             config_list = [self]
+        warned_simulated = False
         for config in config_list:
             # update model level setting
             self._config_mapping.update(config.get_model_params_dict())
@@ -858,7 +859,7 @@ class BaseWeightOnlyConfig(BaseConfig):
                     or self._config_mapping[op_name].get("weight_bits", 4) not in [4, 8]
                 ):
                     self._config_mapping[op_name].update({"quant_format": quantization.QuantFormat.QOperator})
-                if (
+                if self._config_mapping[op_name].get("quant_format") != quantization.QuantFormat.QDQ and (
                     self._config_mapping[op_name].get("weight_bits", 4) != 4
                     or ort_version < constants.ONNXRT116_VERSION
                     or (
@@ -868,7 +869,16 @@ class BaseWeightOnlyConfig(BaseConfig):
                 ):
                     # MatMulFpQ4 support 4 bits and 32 group_size with ort 1.16.0 and 1.16.1 versions
                     # MatMulNBits supports 4 bits and 2^n group_size with ort > 1.16.1
+                    # Without a quant_format the weights are quantized and dequantized but stay float.
                     del self._config_mapping[op_name]["quant_format"]
+                    if not warned_simulated:
+                        logger.warning(
+                            "Weight-only quantization keeps %s-bit weights in float32 (simulated quantization), "
+                            "so the model does not get smaller. 4-bit weights use MatMulNBits; for 8-bit weights "
+                            "use quant_format=QuantFormat.QDQ with model opset >= 21 and onnxruntime >= 1.19.",
+                            self._config_mapping[op_name].get("weight_bits", 4),
+                        )
+                        warned_simulated = True
         if not self.quant_last_matmul and last_matmul is not None and last_matmul in self._config_mapping:
             del self._config_mapping[last_matmul]
         return self._config_mapping
