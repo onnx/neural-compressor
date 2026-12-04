@@ -33,7 +33,6 @@ class Calibrator:
         dataloader: data_reader.CalibrationDataReader,
         iterations: List[int] = [],
         providers: List[str] = ["CPUExecutionProvider"],
-        **kwargs,
     ):
         """Initialize a Calibrator to dump information.
 
