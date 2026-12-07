@@ -69,6 +69,7 @@ longer supported.
 - Weight-only quantization (RTN, GPTQ, AWQ) now quantizes a `MatMul` followed by a
   bias `Add` when the input is 2-D. The graph optimization before quantization fused
   them into a `Gemm`, which is not quantized, so those weights silently stayed float32.
+  See [#82](https://github.com/onnx/neural-compressor/pull/82).
 
 ### Other fixes
 
