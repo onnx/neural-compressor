@@ -1,7 +1,8 @@
 """Tests for utility components."""
 
 import os
-import unittest
+
+import pytest
 
 from onnx_neural_compressor import utility
 
@@ -15,19 +16,19 @@ def find_onnx_file(folder_path):
     return None
 
 
-class TestOptions(unittest.TestCase):
+class TestOptions:
     def test_set_random_seed(self):
         seed = 12345
         utility.set_random_seed(seed)
-        self.assertEqual(utility.options.random_seed, seed)
+        assert utility.options.random_seed == seed
 
         # non int type
         seed = "12345"
-        with self.assertRaises(AssertionError):
+        with pytest.raises(AssertionError):
             utility.set_random_seed(seed)
 
 
-class TestCPUInfo(unittest.TestCase):
+class TestCPUInfo:
     def test_cpu_info(self):
         cpu_info = utility.CpuInfo()
         assert cpu_info.cores_per_socket > 0, "CPU count should be greater than 0"
@@ -35,7 +36,7 @@ class TestCPUInfo(unittest.TestCase):
         assert isinstance(cpu_info.vnni, bool), "avx512 should be a boolean"
 
 
-class TestLazyImport(unittest.TestCase):
+class TestLazyImport:
     def test_lazy_import(self):
         # Test import
         pydantic = utility.LazyImport("pydantic")
@@ -43,7 +44,7 @@ class TestLazyImport(unittest.TestCase):
 
     def test_lazy_import_error(self):
         # Test import error
-        with self.assertRaises(ImportError):
+        with pytest.raises(ImportError):
             non_existent_module = utility.LazyImport("non_existent_module")
             non_existent_module.non_existent_function()
 
@@ -62,50 +63,46 @@ class TestSingletonDecorator:
         assert instance2.value == 1, "Singleton should return the same instance"
 
 
-class TestGetVersion(unittest.TestCase):
+class TestGetVersion:
     def test_get_version(self):
         from onnx_neural_compressor import version
 
-        self.assertTrue(isinstance(version.__version__, str))
+        assert isinstance(version.__version__, str)
 
 
-class TestUtilityFunctions(unittest.TestCase):
+class TestUtilityFunctions:
     def test_check_value(self):
         src = [1, 2, 3]
         supported_type = int
         supported_value = [1, 2, 3]
         result = utility.check_value("name", src, supported_type, supported_value)
-        self.assertTrue(result)
+        assert result
 
         src = [1, 2, 3]
         supported_type = list
-        with self.assertRaises(AssertionError) as cm:
+        with pytest.raises(AssertionError) as cm:
             utility.check_value("name", src, supported_type)
-        self.assertEqual(
-            str(cm.exception),
-            "Type of 'name' items should be <class 'list'> but not [<class 'int'>, <class 'int'>, <class 'int'>]",
+        assert (
+            str(cm.value)
+            == "Type of 'name' items should be <class 'list'> but not [<class 'int'>, <class 'int'>, <class 'int'>]"
         )
 
         src = 1
         supported_type = list
-        with self.assertRaises(AssertionError) as cm:
+        with pytest.raises(AssertionError) as cm:
             utility.check_value("name", src, supported_type)
-        self.assertEqual(str(cm.exception), "Type of 'name' should be <class 'list'> but not <class 'int'>")
+        assert str(cm.value) == "Type of 'name' should be <class 'list'> but not <class 'int'>"
 
         src = "a"
         supported_type = str
         supported_value = ["b"]
-        with self.assertRaises(AssertionError) as cm:
+        with pytest.raises(AssertionError) as cm:
             utility.check_value("name", src, supported_type, supported_value)
-        self.assertEqual(str(cm.exception), "'a' is not in supported 'name': ['b']. Skip setting it.")
+        assert str(cm.value) == "'a' is not in supported 'name': ['b']. Skip setting it."
 
         src = ["a"]
         supported_type = str
         supported_value = ["b"]
-        with self.assertRaises(AssertionError) as cm:
+        with pytest.raises(AssertionError) as cm:
             utility.check_value("name", src, supported_type, supported_value)
-        self.assertEqual(str(cm.exception), "['a'] is not in supported 'name': ['b']. Skip setting it.")
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert str(cm.value) == "['a'] is not in supported 'name': ['b']. Skip setting it."

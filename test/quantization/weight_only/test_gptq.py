@@ -2,11 +2,11 @@ import copy
 import itertools
 import os
 import shutil
-import unittest
 
 import numpy as np
 import onnx
 import onnxruntime as ort
+import pytest
 import torch
 import transformers
 from optimum.exporters.onnx import main_export
@@ -84,9 +84,9 @@ def build_matmul_model():
     return model
 
 
-class TestGPTQQuant(unittest.TestCase):
+class TestGPTQQuant:
     @classmethod
-    def setUpClass(self):
+    def setup_class(self):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
@@ -98,12 +98,12 @@ class TestGPTQQuant(unittest.TestCase):
         self.matmul_data_reader = MatMulDataloader()
 
     @classmethod
-    def tearDownClass(self):
+    def teardown_class(self):
         shutil.rmtree("gptj", ignore_errors=True)
 
-    def setUp(self):
+    def setup_method(self, _method):
         # print the test name
-        logger.info(f"Running ONNXRT TestGPTQQuant test: {self.id()}")
+        logger.info(f"Running ONNXRT TestGPTQQuant test: {_method.__name__}")
 
     def _count_woq_matmul(self, q_model, bits=4, group_size=32):
         op_names = [
@@ -132,7 +132,7 @@ class TestGPTQQuant(unittest.TestCase):
         qmodel = algos.gptq_quantize_entry(
             fp32_model, quant_config, calibration_data_reader=self.calibration_data_reader
         )
-        self.assertIsNotNone(qmodel)
+        assert qmodel is not None
         return qmodel
 
 
@@ -162,7 +162,7 @@ class TestGPTQQuantWithInternalAPI(TestGPTQQuant):
             print(d)
             quant_config = config.GPTQConfig(**d)
             qmodel = self._apply_gptq(quant_config)
-            self.assertEqual(self._count_woq_matmul(qmodel, bits=value[1], group_size=value[2]), 30)
+            assert self._count_woq_matmul(qmodel, bits=value[1], group_size=value[2]) == 30
 
     def test_gptq_config(self):
         gptq_config1 = config.GPTQConfig(weight_bits=4)
@@ -170,20 +170,20 @@ class TestGPTQQuantWithInternalAPI(TestGPTQQuant):
             "gptq": {"weight_bits": 4},
         }
         gptq_config2 = config.GPTQConfig.from_dict(quant_config_dict["gptq"])
-        self.assertEqual(gptq_config1.to_dict(), gptq_config2.to_dict())
+        assert gptq_config1.to_dict() == gptq_config2.to_dict()
 
         tuning_config = config.GPTQConfig.get_config_set_for_tuning()
-        self.assertTrue(isinstance(tuning_config, config.GPTQConfig))
+        assert isinstance(tuning_config, config.GPTQConfig)
 
     def test_quantize_gptq_from_dict_default(self):
         qmodel = self._apply_gptq(quant_config=config.get_default_gptq_config())
-        self.assertIsNotNone(qmodel)
-        self.assertTrue(self._check_model_is_quantized(qmodel))
+        assert qmodel is not None
+        assert self._check_model_is_quantized(qmodel)
 
     def test_quantize_gptq_from_class_beginner(self):
         quant_config = config.GPTQConfig(weight_bits=4, weight_group_size=32)
         qmodel = self._apply_gptq(quant_config)
-        self.assertIsNotNone(qmodel)
+        assert qmodel is not None
 
     def test_quantize_gptq_fallback(self):
         quant_config = config.GPTQConfig(
@@ -194,9 +194,9 @@ class TestGPTQQuantWithInternalAPI(TestGPTQQuant):
             nodes_to_exclude=["/h.4/mlp/fc_out/MatMul"],
         )
         qmodel = self._apply_gptq(quant_config)
-        self.assertIsNotNone(qmodel)
-        self.assertEqual(self._count_woq_matmul(qmodel), 29)
-        self.assertFalse(self._check_node_is_quantized(qmodel, "/h.4/mlp/fc_out/MatMul"))
+        assert qmodel is not None
+        assert self._count_woq_matmul(qmodel) == 29
+        assert not self._check_node_is_quantized(qmodel, "/h.4/mlp/fc_out/MatMul")
 
         # test quant_last_matmul
         quant_config = config.GPTQConfig(
@@ -207,13 +207,13 @@ class TestGPTQQuantWithInternalAPI(TestGPTQQuant):
             quant_last_matmul=False,
         )
         qmodel = self._apply_gptq(quant_config)
-        self.assertIsNotNone(qmodel)
-        self.assertEqual(self._count_woq_matmul(qmodel), 29)
-        self.assertFalse(self._check_node_is_quantized(qmodel, "/h.4/mlp/fc_out/MatMul"))
+        assert qmodel is not None
+        assert self._count_woq_matmul(qmodel) == 29
+        assert not self._check_node_is_quantized(qmodel, "/h.4/mlp/fc_out/MatMul")
 
-    @unittest.skipIf(
+    @pytest.mark.skipif(
         version.Version(ort.__version__) < version.Version("1.19.0"),
-        "Please use onnxruntime >= 1.19.0 for QDQ format test",
+        reason="Please use onnxruntime >= 1.19.0 for QDQ format test",
     )
     def test_gptq_with_QDQ_format(self):
         quant_config = config.GPTQConfig(
@@ -227,9 +227,9 @@ class TestGPTQQuantWithInternalAPI(TestGPTQQuant):
         op21_model.opset_import[0].version = 21
         qmodel = algos.gptq_quantize_entry(op21_model, quant_config, calibration_data_reader=self.matmul_data_reader)
 
-        self.assertIsNotNone(qmodel)
-        self.assertTrue("MatMul" in [i.op_type for i in qmodel.graph.node])
-        self.assertTrue("DequantizeLinear" in [i.op_type for i in qmodel.graph.node])
+        assert qmodel is not None
+        assert "MatMul" in [i.op_type for i in qmodel.graph.node]
+        assert "DequantizeLinear" in [i.op_type for i in qmodel.graph.node]
 
 
 class TestGPTQQuantWithORTLikeAPI(TestGPTQQuant):
@@ -245,8 +245,8 @@ class TestGPTQQuantWithORTLikeAPI(TestGPTQQuant):
             algo_config=algo_config,
         )
         quant.process()
-        self.assertIsNotNone(quant.model)
-        self.assertTrue(self._check_model_is_quantized(quant.model))
+        assert quant.model is not None
+        assert self._check_model_is_quantized(quant.model)
 
     def test_gptq_config_4bits_with_accuracy_level(self):
         algo_config = matmul_4bits_quantizer.RTNWeightOnlyQuantConfig()
@@ -265,10 +265,10 @@ class TestGPTQQuantWithORTLikeAPI(TestGPTQQuant):
                 if node.op_type == "MatMulNBits":
                     for attr in node.attribute:
                         if attr.name == "accuracy_level":
-                            self.assertEqual(attr.i, accuracy_level)
+                            assert attr.i == accuracy_level
                             break
-            self.assertIsNotNone(quant.model)
-            self.assertTrue(self._check_model_is_quantized(quant.model))
+            assert quant.model is not None
+            assert self._check_model_is_quantized(quant.model)
 
     def test_gptq_config_4bits_with_exclude_node(self):
         algo_config = matmul_4bits_quantizer.GPTQWeightOnlyQuantConfig(
@@ -283,9 +283,9 @@ class TestGPTQQuantWithORTLikeAPI(TestGPTQQuant):
             nodes_to_exclude=["/h.4/mlp/fc_out/MatMul"],
         )
         quant.process()
-        self.assertIsNotNone(quant.model)
-        self.assertTrue(self._check_model_is_quantized(quant.model))
-        self.assertFalse(self._check_node_is_quantized(quant.model, "/h.4/mlp/fc_out/MatMul"))
+        assert quant.model is not None
+        assert self._check_model_is_quantized(quant.model)
+        assert not self._check_node_is_quantized(quant.model, "/h.4/mlp/fc_out/MatMul")
 
     def test_gptq_config_nbits(self):
         algo_config = matmul_nbits_quantizer.GPTQWeightOnlyQuantConfig(
@@ -301,8 +301,8 @@ class TestGPTQQuantWithORTLikeAPI(TestGPTQQuant):
                 algo_config=algo_config,
             )
             quant.process()
-            self.assertIsNotNone(quant.model)
-            self.assertEqual(self._count_woq_matmul(quant.model, bits=n_bits, group_size=32), 30)
+            assert quant.model is not None
+            assert self._count_woq_matmul(quant.model, bits=n_bits, group_size=32) == 30
 
     def test_gptq_config_nbits_with_exclude_node(self):
 
@@ -320,8 +320,8 @@ class TestGPTQQuantWithORTLikeAPI(TestGPTQQuant):
                 nodes_to_exclude=["/h.4/mlp/fc_out/MatMul"],
             )
             quant.process()
-            self.assertIsNotNone(quant.model)
-            self.assertEqual(self._count_woq_matmul(quant.model, bits=n_bits, group_size=32), 29)
+            assert quant.model is not None
+            assert self._count_woq_matmul(quant.model, bits=n_bits, group_size=32) == 29
 
     def test_gptq_with_specified_matmul(self):
 
@@ -336,12 +336,12 @@ class TestGPTQQuantWithORTLikeAPI(TestGPTQQuant):
             optimization_level=ort.GraphOptimizationLevel.ORT_DISABLE_ALL,
         )
         quant.process()
-        self.assertIsNotNone(quant.model)
-        self.assertEqual(self._count_woq_matmul(quant.model, bits=4, group_size=32), 1)
+        assert quant.model is not None
+        assert self._count_woq_matmul(quant.model, bits=4, group_size=32) == 1
 
-    @unittest.skipIf(
+    @pytest.mark.skipif(
         version.Version(ort.__version__) < version.Version("1.19.0"),
-        "Please use onnxruntime >= 1.19.0 for QDQ format test",
+        reason="Please use onnxruntime >= 1.19.0 for QDQ format test",
     )
     def test_gptq_with_QDQ_format(self):
 
@@ -361,10 +361,6 @@ class TestGPTQQuantWithORTLikeAPI(TestGPTQQuant):
             optimization_level=ort.GraphOptimizationLevel.ORT_DISABLE_ALL,
         )
         quant.process()
-        self.assertIsNotNone(quant.model)
-        self.assertTrue("MatMul" in [i.op_type for i in quant.model.graph.node])
-        self.assertTrue("DequantizeLinear" in [i.op_type for i in quant.model.graph.node])
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert quant.model is not None
+        assert "MatMul" in [i.op_type for i in quant.model.graph.node]
+        assert "DequantizeLinear" in [i.op_type for i in quant.model.graph.node]

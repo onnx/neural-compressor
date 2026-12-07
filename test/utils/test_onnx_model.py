@@ -2,7 +2,6 @@ import copy
 import os
 import shutil
 import tempfile
-import unittest
 
 import numpy as np
 import onnx
@@ -58,9 +57,9 @@ def build_matmul_model():
     return model
 
 
-class TestONNXModel(unittest.TestCase):
+class TestONNXModel:
     @classmethod
-    def setUpClass(self):
+    def setup_class(self):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
@@ -83,57 +82,57 @@ class TestONNXModel(unittest.TestCase):
         self.matmul_add_model = "matmul_add.onnx"
 
     @classmethod
-    def tearDownClass(self):
+    def teardown_class(self):
         shutil.rmtree("./gptj", ignore_errors=True)
         shutil.rmtree("./large_model", ignore_errors=True)
         os.remove("matmul_add.onnx")
         os.remove("model1.onnx")
 
-    def setUp(self):
+    def setup_method(self, _method):
         # print the test name
-        logger.info(f"Running ONNXRT TestONNXModel test: {self.id()}")
+        logger.info(f"Running ONNXRT TestONNXModel test: {_method.__name__}")
 
     def test_model_atrribute(self):
         model = onnx_model.ONNXModel(self.gptj)
         # hf_config
-        self.assertTrue(isinstance(model.hf_config, transformers.PretrainedConfig))
+        assert isinstance(model.hf_config, transformers.PretrainedConfig)
 
         model = onnx_model.ONNXModel(self.matmul_add_model)
         # model_path
-        self.assertEqual(model.model_path, self.matmul_add_model)
+        assert model.model_path == self.matmul_add_model
         # framework
-        self.assertEqual(model.framework, "onnxruntime")
+        assert model.framework == "onnxruntime"
         # q_config
         quant_config = config.RTNConfig()
         model.q_config = quant_config
-        self.assertTrue(isinstance(model.q_config, config.RTNConfig))
+        assert isinstance(model.q_config, config.RTNConfig)
         # input
-        self.assertEqual(len(model.input()), 1)
+        assert len(model.input()) == 1
         # output
-        self.assertEqual(len(model.output()), 1)
+        assert len(model.output()) == 1
         # graph_info
-        self.assertEqual(len(model.graph_info), 3)
+        assert len(model.graph_info) == 3
 
     def test_check_is_large_model(self):
         # model <= 2GB
         model = onnx_model.ONNXModel(self.gptj)  # pass str
         model.check_is_large_model()
-        self.assertFalse(model.is_large_model)
+        assert not model.is_large_model
 
         model = onnx.load(self.gptj)
         model = onnx_model.ONNXModel(model)  # pass ModelProto
         model.check_is_large_model()
-        self.assertFalse(model.is_large_model)
+        assert not model.is_large_model
 
         # model > 2GB
         model = onnx_model.ONNXModel(self.large_model)  # pass str
         model.check_is_large_model()
-        self.assertTrue(model.is_large_model)
+        assert model.is_large_model
 
         model = onnx.load(self.large_model)
         model = onnx_model.ONNXModel(model)  # pass ModelProto
         model.check_is_large_model()
-        self.assertTrue(model.is_large_model)
+        assert model.is_large_model
 
     def test_save(self):
         with tempfile.TemporaryDirectory() as output_dir:
@@ -145,56 +144,56 @@ class TestONNXModel(unittest.TestCase):
             model.save(save_path)
             model.save(save_path)
 
-            self.assertEqual(model.model_path, save_path)
+            assert model.model_path == save_path
 
     def test_get_initializer_share_num(self):
         model = onnx_model.ONNXModel(self.matmul_add_model)
         init_num = model.get_initializer_share_num("E")
-        self.assertEqual(init_num, 2)
+        assert init_num == 2
         init_num = model.get_initializer_share_num("B")
-        self.assertEqual(init_num, 1)
+        assert init_num == 1
 
     def test_get_node(self):
         model = onnx_model.ONNXModel(self.matmul_add_model)
         node = model.get_node("Matmul")
-        self.assertEqual(node.name, "Matmul")
+        assert node.name == "Matmul"
         node = model.get_node("test")
-        self.assertTrue(node is None)
+        assert node is None
 
     def test_get_node_by_weight(self):
         model = onnx_model.ONNXModel(self.matmul_add_model)
         model._input_name_to_nodes = {}
         node = model.get_node_by_weight("B")
-        self.assertEqual(node.name, "Matmul")
+        assert node.name == "Matmul"
 
     def test_set_initializer(self):
         model = onnx_model.ONNXModel(self.matmul_add_model)
         array = np.ones((5, 2))
         model.set_initializer("B", array)
         new_init_array = onnx.numpy_helper.to_array(model.get_initializer("B"))
-        self.assertTrue((new_init_array == array).all())
+        assert (new_init_array == array).all()
 
     def test_get_siblings(self):
         model = onnx_model.ONNXModel(self.gptj)
         node = model.get_node("/h.0/attn/q_proj/MatMul")
         siblings = model.get_siblings(node)
-        self.assertEqual(len(siblings), 3)
+        assert len(siblings) == 3
 
     def test_replace_input_of_all_nodes(self):
         model = onnx_model.ONNXModel(self.matmul_add_model)
         model.replace_input_of_all_nodes("C", "new_C")
-        self.assertTrue("new_C" in model.get_node("add").input)
+        assert "new_C" in model.get_node("add").input
 
         model.replace_input_of_all_nodes("C", "new_C", white_optype=["Add"])
-        self.assertTrue("new_C" in model.get_node("add").input)
+        assert "new_C" in model.get_node("add").input
 
     def test_replace_output_of_all_nodes(self):
         model = onnx_model.ONNXModel(self.matmul_add_model)
         model.replace_output_of_all_nodes("D", "new_D")
-        self.assertTrue("new_D" in model.get_node("add").output)
+        assert "new_D" in model.get_node("add").output
 
         model.replace_output_of_all_nodes("D", "new_D", white_optype=["Add"])
-        self.assertTrue("new_D" in model.get_node("add").output)
+        assert "new_D" in model.get_node("add").output
 
     def test_remove_unused_nodes(self):
         # test unused Constant node
@@ -229,13 +228,13 @@ class TestONNXModel(unittest.TestCase):
         model = onnx.helper.make_model(graph, opset_imports=[onnx.helper.make_opsetid("", 13)])
         model.ir_version = 7
         model = onnx_model.ONNXModel(model)
-        self.assertTrue("Constant" in [node.op_type for node in model.nodes()])
+        assert "Constant" in [node.op_type for node in model.nodes()]
         model._input_name_to_nodes, model._output_name_to_node = (
             {},
             {},
         )  # test if _input_name_to_nodes and _output_name_to_node is empty
         model.remove_unused_nodes()
-        self.assertTrue("Constant" not in [node.op_type for node in model.nodes()])
+        assert "Constant" not in [node.op_type for node in model.nodes()]
 
         # test node which does not serve as the input or output of any other nodes
         matmul2_weight = onnx.helper.make_tensor(
@@ -250,19 +249,19 @@ class TestONNXModel(unittest.TestCase):
 
         onnx.save(model, "model1.onnx")
         model = onnx_model.ONNXModel(model)
-        self.assertTrue("Matmul_1" in [node.name for node in model.nodes()])
+        assert "Matmul_1" in [node.name for node in model.nodes()]
         model.remove_unused_nodes()
-        self.assertTrue("Matmul_1" not in [node.name for node in model.nodes()])
+        assert "Matmul_1" not in [node.name for node in model.nodes()]
 
     def test_add_or_remove_tensors_to_outputs(self):
         model = onnx_model.ONNXModel(self.matmul_add_model)
         model.add_tensors_to_outputs(["test_out1", "test_out2"])
-        self.assertTrue("test_out1" in [out.name for out in model.model.graph.output])
-        self.assertTrue("test_out2" in [out.name for out in model.model.graph.output])
+        assert "test_out1" in [out.name for out in model.model.graph.output]
+        assert "test_out2" in [out.name for out in model.model.graph.output]
 
         model.remove_tensors_from_outputs(["test_out1", "test_out2"])
-        self.assertTrue("test_out1" not in [out.name for out in model.model.graph.output])
-        self.assertTrue("test_out2" not in [out.name for out in model.model.graph.output])
+        assert "test_out1" not in [out.name for out in model.model.graph.output]
+        assert "test_out2" not in [out.name for out in model.model.graph.output]
 
     def test_re_org_output(self):
         model = onnx_model.ONNXModel(self.gptj)
@@ -270,10 +269,6 @@ class TestONNXModel(unittest.TestCase):
         first_output = model.model.graph.output[0]
         model.model.graph.output.remove(first_output)
         model.model.graph.output.append(first_output)
-        self.assertNotEqual(model.output()[0], origin_output[0])
+        assert model.output()[0] != origin_output[0]
         model.re_org_output(origin_output)
-        self.assertEqual(model.output()[0], origin_output[0])
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert model.output()[0] == origin_output[0]

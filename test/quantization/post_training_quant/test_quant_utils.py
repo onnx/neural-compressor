@@ -1,18 +1,16 @@
-import unittest
-
 import numpy as np
 import onnx
 
 from onnx_neural_compressor.algorithms import utility as quant_utils
 
 
-class TestQuantUtility(unittest.TestCase):
+class TestQuantUtility:
     def test_pad_tensor(self):
         data = np.random.random((100, 32))
         group_size = 32
         k_blocks = (100 - 1) // 32 + 1
         pad_data = quant_utils.pad_tensor(data, group_size, k_blocks)
-        self.assertEqual(pad_data.shape, (k_blocks * group_size, 32))
+        assert pad_data.shape == (k_blocks * group_size, 32)
 
     def test_quant_dequant_data(self):
         data = np.random.random((100, 32))
@@ -21,8 +19,8 @@ class TestQuantUtility(unittest.TestCase):
             reduce_range=False,
             sym=True,
         )
-        self.assertEqual(qrange[0], 0)
-        self.assertEqual(qrange[1], 255)
+        assert qrange[0] == 0
+        assert qrange[1] == 255
 
         rmin = np.min(np.min(data), 0)
         rmax = np.max(np.max(data), 0)
@@ -38,7 +36,7 @@ class TestQuantUtility(unittest.TestCase):
             scale_value=scale,
             zo_value=zero_point,
         )
-        self.assertLess(np.max(np.abs(dq_data - data)), 0.005)
+        assert np.max(np.abs(dq_data - data)) < 0.005
 
         _, _, zero_point, scale, quantized_data = quant_utils.quantize_data_per_channel(
             data=data,
@@ -54,8 +52,4 @@ class TestQuantUtility(unittest.TestCase):
             axis=1,
         )
 
-        self.assertLess(np.max(np.abs(dq_data - data)), 0.005)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert np.max(np.abs(dq_data - data)) < 0.005

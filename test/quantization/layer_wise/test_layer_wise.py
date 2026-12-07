@@ -1,7 +1,6 @@
 import copy
 import os
 import shutil
-import unittest
 
 import numpy as np
 import onnx
@@ -64,9 +63,9 @@ class DummyNLPDataloader(data_reader.CalibrationDataReader):
         self.iter_next = iter(self.encoded_list)
 
 
-class TestLayerWiseQuant(unittest.TestCase):
+class TestLayerWiseQuant:
     @classmethod
-    def setUpClass(self):
+    def setup_class(self):
         # onnx model exported with transformers>=4.38.0 is different with low version
         # which will cause layer-wise quant ut to fail
         # limit transformers to 4.37.2
@@ -90,12 +89,12 @@ class TestLayerWiseQuant(unittest.TestCase):
         self.calibration_data_reader = DummyNLPDataloader(llama_id, self.llama_optimized)
 
     @classmethod
-    def tearDownClass(self):
+    def teardown_class(self):
         shutil.rmtree("llama-2-tiny-3layers-random", ignore_errors=True)
 
-    def setUp(self):
+    def setup_method(self, _method):
         # print the test name
-        logger.info(f"Running ONNXRT TestLayerWiseQuant test: {self.id()}")
+        logger.info(f"Running ONNXRT TestLayerWiseQuant test: {_method.__name__}")
 
     def _check_model_is_quantized(self, model):
         node_optypes = [node.op_type for node in model.graph.node]
@@ -121,39 +120,39 @@ class TestLayerWiseQuant(unittest.TestCase):
             qmodel = quant_func(fp32_model, quant_config)
         else:
             qmodel = quant_func(fp32_model, quant_config, data_reader)
-        self.assertIsNotNone(qmodel)
+        assert qmodel is not None
         return qmodel
 
     def test_rtn_layer_wise(self):
         # optimized model
         rtn_config = config.RTNConfig(layer_wise_quant=True)
         qmodel_lwq = self._apply_quantize(self.llama_optimized, rtn_config, algos.rtn_quantize_entry)
-        self.assertTrue(self._check_model_is_quantized(qmodel_lwq))
+        assert self._check_model_is_quantized(qmodel_lwq)
 
         rtn_config = config.RTNConfig(layer_wise_quant=False)
         qmodel = self._apply_quantize(self.llama_optimized, rtn_config, algos.rtn_quantize_entry)
-        self.assertTrue(self._check_model_is_quantized(qmodel))
+        assert self._check_model_is_quantized(qmodel)
 
         lwq_quantized_weight = self._get_quantized_matmul_weight(qmodel_lwq, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(lwq_quantized_weight)
+        assert lwq_quantized_weight is not None
         quantized_weight = self._get_quantized_matmul_weight(qmodel, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(quantized_weight)
-        self.assertTrue((lwq_quantized_weight == quantized_weight).all())
+        assert quantized_weight is not None
+        assert (lwq_quantized_weight == quantized_weight).all()
 
         # original model
         rtn_config = config.RTNConfig(layer_wise_quant=True)
         qmodel_lwq = self._apply_quantize(self.llama, rtn_config, algos.rtn_quantize_entry)
-        self.assertTrue(self._check_model_is_quantized(qmodel_lwq))
+        assert self._check_model_is_quantized(qmodel_lwq)
 
         rtn_config = config.RTNConfig(layer_wise_quant=False)
         qmodel = self._apply_quantize(self.llama, rtn_config, algos.rtn_quantize_entry)
-        self.assertTrue(self._check_model_is_quantized(qmodel))
+        assert self._check_model_is_quantized(qmodel)
 
         lwq_quantized_weight = self._get_quantized_matmul_weight(qmodel_lwq, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(lwq_quantized_weight)
+        assert lwq_quantized_weight is not None
         quantized_weight = self._get_quantized_matmul_weight(qmodel, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(quantized_weight)
-        self.assertTrue((lwq_quantized_weight == quantized_weight).all())
+        assert quantized_weight is not None
+        assert (lwq_quantized_weight == quantized_weight).all()
 
     def test_rtn_layer_wise_with_ort_like_api(self):
         # get qmodel without layer_wise_quant
@@ -165,8 +164,8 @@ class TestLayerWiseQuant(unittest.TestCase):
         )
         quant.process()
         qmodel = quant.model
-        self.assertIsNotNone(qmodel)
-        self.assertTrue(self._check_model_is_quantized(qmodel))
+        assert qmodel is not None
+        assert self._check_model_is_quantized(qmodel)
 
         # get qmodel with layer_wise_quant
         algo_config = matmul_4bits_quantizer.RTNWeightOnlyQuantConfig(layer_wise_quant=True)
@@ -177,15 +176,15 @@ class TestLayerWiseQuant(unittest.TestCase):
         )
         quant.process()
         qmodel_lwq = quant.model
-        self.assertIsNotNone(qmodel_lwq)
-        self.assertTrue(self._check_model_is_quantized(qmodel_lwq))
+        assert qmodel_lwq is not None
+        assert self._check_model_is_quantized(qmodel_lwq)
 
         # compare qmodel
         lwq_quantized_weight = self._get_quantized_matmul_weight(qmodel_lwq, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(lwq_quantized_weight)
+        assert lwq_quantized_weight is not None
         quantized_weight = self._get_quantized_matmul_weight(qmodel, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(quantized_weight)
-        self.assertTrue((lwq_quantized_weight == quantized_weight).all())
+        assert quantized_weight is not None
+        assert (lwq_quantized_weight == quantized_weight).all()
 
     def test_gptq_layer_wise(self):
         # optimized model
@@ -194,20 +193,20 @@ class TestLayerWiseQuant(unittest.TestCase):
         qmodel_lwq = self._apply_quantize(
             self.llama_optimized, gptq_config, algos.gptq_quantize_entry, self.calibration_data_reader
         )
-        self.assertTrue(self._check_model_is_quantized(qmodel_lwq))
+        assert self._check_model_is_quantized(qmodel_lwq)
 
         self.calibration_data_reader.rewind()
         gptq_config = config.GPTQConfig(layer_wise_quant=False)
         qmodel = self._apply_quantize(
             self.llama_optimized, gptq_config, algos.gptq_quantize_entry, self.calibration_data_reader
         )
-        self.assertTrue(self._check_model_is_quantized(qmodel))
+        assert self._check_model_is_quantized(qmodel)
 
         lwq_quantized_weight = self._get_quantized_matmul_weight(qmodel_lwq, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(lwq_quantized_weight)
+        assert lwq_quantized_weight is not None
         quantized_weight = self._get_quantized_matmul_weight(qmodel, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(quantized_weight)
-        self.assertTrue((lwq_quantized_weight == quantized_weight).all())
+        assert quantized_weight is not None
+        assert (lwq_quantized_weight == quantized_weight).all()
 
         # original model
         self.calibration_data_reader.rewind()
@@ -215,18 +214,18 @@ class TestLayerWiseQuant(unittest.TestCase):
         qmodel_lwq = self._apply_quantize(
             self.llama, gptq_config, algos.gptq_quantize_entry, self.calibration_data_reader
         )
-        self.assertTrue(self._check_model_is_quantized(qmodel_lwq))
+        assert self._check_model_is_quantized(qmodel_lwq)
 
         self.calibration_data_reader.rewind()
         gptq_config = config.GPTQConfig(layer_wise_quant=False)
         qmodel = self._apply_quantize(self.llama, gptq_config, algos.gptq_quantize_entry, self.calibration_data_reader)
-        self.assertTrue(self._check_model_is_quantized(qmodel))
+        assert self._check_model_is_quantized(qmodel)
 
         lwq_quantized_weight = self._get_quantized_matmul_weight(qmodel_lwq, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(lwq_quantized_weight)
+        assert lwq_quantized_weight is not None
         quantized_weight = self._get_quantized_matmul_weight(qmodel, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(quantized_weight)
-        self.assertTrue((lwq_quantized_weight == quantized_weight).all())
+        assert quantized_weight is not None
+        assert (lwq_quantized_weight == quantized_weight).all()
 
     def test_gptq_layer_wise_with_ort_like_api(self):
         # get qmodel without layer_wise_quant
@@ -240,8 +239,8 @@ class TestLayerWiseQuant(unittest.TestCase):
         )
         quant.process()
         qmodel = quant.model
-        self.assertIsNotNone(qmodel)
-        self.assertTrue(self._check_model_is_quantized(qmodel))
+        assert qmodel is not None
+        assert self._check_model_is_quantized(qmodel)
 
         # get qmodel with layer_wise_quant
         algo_config = matmul_4bits_quantizer.GPTQWeightOnlyQuantConfig(
@@ -254,16 +253,12 @@ class TestLayerWiseQuant(unittest.TestCase):
         )
         quant.process()
         qmodel_lwq = quant.model
-        self.assertIsNotNone(qmodel_lwq)
-        self.assertTrue(self._check_model_is_quantized(qmodel_lwq))
+        assert qmodel_lwq is not None
+        assert self._check_model_is_quantized(qmodel_lwq)
 
         # compare qmodel
         lwq_quantized_weight = self._get_quantized_matmul_weight(qmodel_lwq, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(lwq_quantized_weight)
+        assert lwq_quantized_weight is not None
         quantized_weight = self._get_quantized_matmul_weight(qmodel, "/lm_head/MatMul_Q4")
-        self.assertIsNotNone(quantized_weight)
-        self.assertTrue((lwq_quantized_weight == quantized_weight).all())
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert quantized_weight is not None
+        assert (lwq_quantized_weight == quantized_weight).all()

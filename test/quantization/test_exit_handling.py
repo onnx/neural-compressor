@@ -1,9 +1,9 @@
 """Tests for reliable process-exit handling in quantization entry points."""
 
-import unittest
 from unittest import mock
 
 import onnxruntime as ort
+import pytest
 
 from onnx_neural_compressor.quantization import algorithm_entry, tuning
 
@@ -12,23 +12,23 @@ class _EmptyQuantConfig:
     op_types_to_quantize = []
 
 
-class TestAlgorithmEntryExitHandling(unittest.TestCase):
+class TestAlgorithmEntryExitHandling:
     def test_static_quantization_without_candidate_ops_uses_sys_exit(self):
         with mock.patch.object(algorithm_entry.sys, "exit", side_effect=SystemExit) as mock_exit:
-            with self.assertRaises(SystemExit):
+            with pytest.raises(SystemExit):
                 algorithm_entry.static_quantize_entry("unused.onnx", _EmptyQuantConfig(), None)
 
         mock_exit.assert_called_once_with(0)
 
     def test_dynamic_quantization_without_candidate_ops_uses_sys_exit(self):
         with mock.patch.object(algorithm_entry.sys, "exit", side_effect=SystemExit) as mock_exit:
-            with self.assertRaises(SystemExit):
+            with pytest.raises(SystemExit):
                 algorithm_entry.dynamic_quantize_entry("unused.onnx", _EmptyQuantConfig())
 
         mock_exit.assert_called_once_with(0)
 
 
-class TestAutotuneExitHandling(unittest.TestCase):
+class TestAutotuneExitHandling:
     def test_evaluation_failure_uses_sys_exit(self):
         def eval_fn(_model):
             raise RuntimeError("evaluation failed")
@@ -38,7 +38,7 @@ class TestAutotuneExitHandling(unittest.TestCase):
             mock.patch.object(tuning, "init_tuning", return_value=tuning_components),
             mock.patch.object(tuning.sys, "exit", side_effect=SystemExit) as mock_exit,
         ):
-            with self.assertRaises(SystemExit):
+            with pytest.raises(SystemExit):
                 tuning.autotune(
                     "unused.onnx",
                     object(),
@@ -54,7 +54,7 @@ class TestAutotuneExitHandling(unittest.TestCase):
             mock.patch.object(tuning, "init_tuning", return_value=tuning_components),
             mock.patch.object(tuning.sys, "exit", side_effect=SystemExit) as mock_exit,
         ):
-            with self.assertRaises(SystemExit):
+            with pytest.raises(SystemExit):
                 tuning.autotune(
                     "unused.onnx",
                     object(),
@@ -63,7 +63,3 @@ class TestAutotuneExitHandling(unittest.TestCase):
                 )
 
         mock_exit.assert_called_once_with(0)
-
-
-if __name__ == "__main__":
-    unittest.main()
