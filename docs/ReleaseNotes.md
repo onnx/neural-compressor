@@ -66,6 +66,9 @@ longer supported.
   `.onnx_data` file, accepts an in-memory `onnx.ModelProto` as declared, and runs its
   graph optimization explicitly on `CPUExecutionProvider`.
   See [#79](https://github.com/onnx/neural-compressor/pull/79).
+- Weight-only quantization (RTN, GPTQ, AWQ) now quantizes a `MatMul` followed by a
+  bias `Add` when the input is 2-D. The graph optimization before quantization fused
+  them into a `Gemm`, which is not quantized, so those weights silently stayed float32.
 
 ### Other fixes
 

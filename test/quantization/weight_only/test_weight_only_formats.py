@@ -14,14 +14,20 @@ from packaging import version
 from onnx_neural_compressor.quantization import QuantFormat, matmul_nbits_quantizer
 
 
-def _matmul_model(path, k=256, n=64):
+def _matmul_model(path, k=256, n=64, bias=False):
     weight = np.random.default_rng(0).standard_normal((k, n)).astype(np.float32)
+    nodes = [onnx.helper.make_node("MatMul", ["X", "W"], ["Y"], name="matmul")]
+    initializers = [onnx.numpy_helper.from_array(weight, "W")]
+    if bias:
+        nodes[0].output[0] = "matmul_out"
+        nodes.append(onnx.helper.make_node("Add", ["matmul_out", "B"], ["Y"], name="add"))
+        initializers.append(onnx.numpy_helper.from_array(np.ones(n, dtype=np.float32), "B"))
     graph = onnx.helper.make_graph(
-        [onnx.helper.make_node("MatMul", ["X", "W"], ["Y"], name="matmul")],
+        nodes,
         "matmul",
         [onnx.helper.make_tensor_value_info("X", onnx.TensorProto.FLOAT, [1, k])],
         [onnx.helper.make_tensor_value_info("Y", onnx.TensorProto.FLOAT, [1, n])],
-        [onnx.numpy_helper.from_array(weight, "W")],
+        initializers,
     )
     model = onnx.helper.make_model(graph, opset_imports=[onnx.helper.make_opsetid("", 21)])
     model.ir_version = 10
@@ -87,3 +93,10 @@ def test_simulated_8bit_quantization_warns(tmp_path, caplog):
     assert [node.op_type for node in model.graph.node] == ["MatMul"]
     assert _float_elements(model) == 256 * 64
     assert "simulated quantization" in caplog.text
+
+
+def test_qoperator_4bit_quantizes_matmul_with_bias(tmp_path):
+    # ORT's basic graph optimization would fuse this 2-D MatMul + Add into a Gemm, which is not quantized
+    model = _quantize(_matmul_model(tmp_path / "model.onnx", bias=True), 4, QuantFormat.QOperator)
+
+    assert [node.op_type for node in model.graph.node] == ["MatMulNBits", "Add"]
