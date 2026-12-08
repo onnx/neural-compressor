@@ -16,12 +16,12 @@ import functools
 import glob
 import os
 import shutil
-import unittest
 from unittest import mock
 
 import numpy as np
 import onnx
 import onnxruntime as ort
+import pytest
 from optimum.exporters.onnx import main_export
 
 from onnx_neural_compressor import data_reader, quantization
@@ -68,18 +68,18 @@ class DataReader(data_reader.CalibrationDataReader):
         self.enum_data = None
 
 
-class TestONNXRTAutoTune(unittest.TestCase):
+class TestONNXRTAutoTune:
     @classmethod
-    def setUpClass(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
         )
-        self.gptj = glob.glob(os.path.join("./gptj", "*.onnx"))[0]
-        self.data_reader = DataReader(self.gptj)
+        cls.gptj = glob.glob(os.path.join("./gptj", "*.onnx"))[0]
+        cls.data_reader = DataReader(cls.gptj)
 
     @classmethod
-    def tearDownClass(self):
+    def teardown_class(cls):
         shutil.rmtree("./gptj", ignore_errors=True)
 
     @mock.patch("onnx_neural_compressor.logger.warning")
@@ -93,7 +93,7 @@ class TestONNXRTAutoTune(unittest.TestCase):
         custom_tune_config = tuning.TuningConfig(
             config_set=[config.SmoothQuantConfig(alpha=0.5), config.SmoothQuantConfig(alpha=0.6)]
         )
-        with self.assertRaises(SystemExit):
+        with pytest.raises(SystemExit):
             best_model = tuning.autotune(
                 model_input=self.gptj,
                 tune_config=custom_tune_config,
@@ -102,9 +102,9 @@ class TestONNXRTAutoTune(unittest.TestCase):
             )
         call_args_list = mock_warning.call_args_list
         # There may be multiple calls to warning, so we need to check all of them
-        self.assertIn(
-            "Please refine your eval_fn to accept model path (str) as input.", [info[0][0] for info in call_args_list]
-        )
+        assert "Please refine your eval_fn to accept model path (str) as input." in [
+            info[0][0] for info in call_args_list
+        ]
 
     def test_sq_auto_tune(self):
         acc_data = iter([1.0, 0.8, 0.99, 1.0, 0.99, 0.99])
@@ -140,7 +140,7 @@ class TestONNXRTAutoTune(unittest.TestCase):
             eval_fn=eval_acc_fn,
             calibration_data_reader=self.data_reader,
         )
-        self.assertIsNotNone(best_model)
+        assert best_model is not None
 
         custom_tune_config = tuning.TuningConfig(config_set=[config.SmoothQuantConfig(alpha=[0.5, 0.6])])
         best_model = tuning.autotune(
@@ -149,12 +149,12 @@ class TestONNXRTAutoTune(unittest.TestCase):
             eval_fn=eval_fn_wrapper,
             calibration_data_reader=self.data_reader,
         )
-        self.assertEqual(len(evaluator.eval_fn_registry), 2)
-        self.assertIsNotNone(best_model)
+        assert len(evaluator.eval_fn_registry) == 2
+        assert best_model is not None
 
     def test_rtn_auto_tune(self):
         eval_acc_fn = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.9])
-        with self.assertRaises(SystemExit):
+        with pytest.raises(SystemExit):
             custom_tune_config = tuning.TuningConfig(
                 config_set=[config.RTNConfig(weight_group_size=32), config.RTNConfig(weight_group_size=64)]
             )
@@ -188,19 +188,19 @@ class TestONNXRTAutoTune(unittest.TestCase):
             calibration_data_reader=self.data_reader,
         )
 
-        self.assertEqual(len(evaluator.eval_fn_registry), 2)
-        self.assertIsNotNone(best_model)
+        assert len(evaluator.eval_fn_registry) == 2
+        assert best_model is not None
 
         op_names = [
             i.name
             for i in best_model.graph.node
             if i.op_type.startswith("MatMul") and i.input[1].endswith("_Q{}G{}".format(4, 64))
         ]
-        self.assertTrue(len(op_names) > 0)
+        assert len(op_names) > 0
 
     def test_awq_auto_tune(self):
         eval_acc_fn = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.9])
-        with self.assertRaises(SystemExit):
+        with pytest.raises(SystemExit):
             custom_tune_config = tuning.TuningConfig(
                 config_set=[config.AWQConfig(weight_group_size=32), config.AWQConfig(weight_group_size=64)]
             )
@@ -233,18 +233,18 @@ class TestONNXRTAutoTune(unittest.TestCase):
             eval_fn=eval_fn_wrapper,
             calibration_data_reader=self.data_reader,
         )
-        self.assertEqual(len(evaluator.eval_fn_registry), 2)
-        self.assertIsNotNone(best_model)
+        assert len(evaluator.eval_fn_registry) == 2
+        assert best_model is not None
         op_names = [
             i.name
             for i in best_model.graph.node
             if i.op_type.startswith("MatMul") and i.input[1].endswith("_Q{}G{}".format(4, 32))
         ]
-        self.assertTrue(len(op_names) > 0)
+        assert len(op_names) > 0
 
     def test_gptq_auto_tune(self):
         eval_acc_fn = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.9])
-        with self.assertRaises(SystemExit):
+        with pytest.raises(SystemExit):
             custom_tune_config = tuning.TuningConfig(
                 config_set=[config.GPTQConfig(weight_group_size=32), config.GPTQConfig(weight_group_size=64)]
             )
@@ -277,14 +277,14 @@ class TestONNXRTAutoTune(unittest.TestCase):
             eval_fn=eval_fn_wrapper,
             calibration_data_reader=self.data_reader,
         )
-        self.assertEqual(len(evaluator.eval_fn_registry), 2)
-        self.assertIsNotNone(best_model)
+        assert len(evaluator.eval_fn_registry) == 2
+        assert best_model is not None
         op_names = [
             i.name
             for i in best_model.graph.node
             if i.op_type.startswith("MatMul") and i.input[1].endswith("_Q{}G{}".format(4, 32))
         ]
-        self.assertTrue(len(op_names) > 0)
+        assert len(op_names) > 0
 
     def test_woq_auto_tune(self):
         partial_fake_eval = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.99, 1.0, 0.99, 0.99])
@@ -298,13 +298,13 @@ class TestONNXRTAutoTune(unittest.TestCase):
             eval_fn=partial_fake_eval,
             calibration_data_reader=self.data_reader,
         )
-        self.assertIsNotNone(best_model)
+        assert best_model is not None
         op_names = [
             i.name
             for i in best_model.graph.node
             if i.op_type.startswith("MatMul") and i.input[1].endswith("_Q{}G{}".format(8, 32))
         ]
-        self.assertTrue(len(op_names) > 0)
+        assert len(op_names) > 0
         partial_fake_eval = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.81, 1.0, 0.99, 0.99])
 
         custom_tune_config = tuning.TuningConfig(config_set=config.get_woq_tuning_config())
@@ -314,17 +314,17 @@ class TestONNXRTAutoTune(unittest.TestCase):
             eval_fn=partial_fake_eval,
             calibration_data_reader=self.data_reader,
         )
-        self.assertIsNotNone(best_model)
-        self.assertEqual(
-            len(op_names),
-            len(
+        assert best_model is not None
+        assert (
+            len(op_names)
+            == len(
                 [
                     i.name
                     for i in best_model.graph.node
                     if i.op_type.startswith("MatMul") and i.input[1].endswith("_Q{}G{}".format(4, 32))
                 ]
             )
-            + 1,
+            + 1
         )
 
         partial_fake_eval = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.81, 0.81, 1.0, 0.99])
@@ -336,13 +336,13 @@ class TestONNXRTAutoTune(unittest.TestCase):
             eval_fn=partial_fake_eval,
             calibration_data_reader=self.data_reader,
         )
-        self.assertIsNotNone(best_model)
+        assert best_model is not None
         op_names = [
             i.name
             for i in best_model.graph.node
             if i.op_type.startswith("MatMul") and i.input[1].endswith("_Q{}G{}".format(4, 128))
         ]
-        self.assertTrue(len(op_names) > 0)
+        assert len(op_names) > 0
 
     def test_dynamic_auto_tune(self):
         partial_fake_eval = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.99, 0.81, 1.0, 0.99])
@@ -353,7 +353,7 @@ class TestONNXRTAutoTune(unittest.TestCase):
             tune_config=custom_tune_config,
             eval_fn=partial_fake_eval,
         )
-        self.assertIsNotNone(best_model)
+        assert best_model is not None
 
     def test_dynamic_custom_auto_tune(self):
         partial_fake_eval = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.99])
@@ -371,14 +371,14 @@ class TestONNXRTAutoTune(unittest.TestCase):
         )
 
         optypes = [i.op_type for i in best_model.graph.node]
-        self.assertTrue("DynamicQuantizeLinear" in optypes)
-        self.assertTrue("MatMulInteger" in optypes)
+        assert "DynamicQuantizeLinear" in optypes
+        assert "MatMulInteger" in optypes
         ort.InferenceSession(best_model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(best_model)
+        assert best_model is not None
 
         partial_fake_eval = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.82, 0.81, 1.0, 0.99])
         for execution_provider in ["DmlExecutionProvider", "TensorrtExecutionProvider"]:
-            with self.assertRaises(SystemExit):
+            with pytest.raises(SystemExit):
                 custom_tune_config = tuning.TuningConfig(
                     config_set=config.DynamicQuantConfig(
                         per_channel=[True, False],
@@ -408,11 +408,11 @@ class TestONNXRTAutoTune(unittest.TestCase):
             calibration_data_reader=self.data_reader,
         )
         optypes = [i.op_type for i in best_model.graph.node]
-        self.assertTrue("QLinearMatMul" not in optypes)
-        self.assertTrue("QuantizeLinear" in optypes)
-        self.assertTrue("MatMul" in optypes)
+        assert "QLinearMatMul" not in optypes
+        assert "QuantizeLinear" in optypes
+        assert "MatMul" in optypes
         ort.InferenceSession(best_model.SerializeToString(), providers=["TensorrtExecutionProvider"])
-        self.assertIsNotNone(best_model)
+        assert best_model is not None
 
     def test_static_custom_auto_tune(self):
         partial_fake_eval = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.99])
@@ -432,16 +432,16 @@ class TestONNXRTAutoTune(unittest.TestCase):
         )
 
         optypes = [i.op_type for i in best_model.graph.node]
-        self.assertTrue("QLinearMatMul" in optypes)
-        self.assertTrue("QuantizeLinear" in optypes)
+        assert "QLinearMatMul" in optypes
+        assert "QuantizeLinear" in optypes
         ort.InferenceSession(best_model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(best_model)
+        assert best_model is not None
 
     @mock.patch("onnx_neural_compressor.logger.warning")
     def test_skip_verified_config_mapping(self, mock_warning):
         partial_fake_eval = functools.partial(fake_eval, eval_result_lst=[1.0, 0.8, 0.99])
 
-        with self.assertRaises(SystemExit):
+        with pytest.raises(SystemExit):
             custom_tune_config = tuning.TuningConfig(
                 config_set=config.StaticQuantConfig(
                     per_channel=[True, False],
@@ -456,8 +456,4 @@ class TestONNXRTAutoTune(unittest.TestCase):
             )
         call_args_list = mock_warning.call_args_list
         # There may be multiple calls to warning, so we need to check all of them
-        self.assertIn("Skip the verified config mapping.", [info[0][0] for info in call_args_list])
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert "Skip the verified config mapping." in [info[0][0] for info in call_args_list]

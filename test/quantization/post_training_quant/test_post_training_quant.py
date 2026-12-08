@@ -15,7 +15,6 @@
 import glob
 import os
 import shutil
-import unittest
 
 import numpy as np
 import onnx
@@ -66,18 +65,18 @@ def _count_op_num(model, optype):
     return num
 
 
-class TestPostTrainingQuant(unittest.TestCase):
+class TestPostTrainingQuant:
     @classmethod
-    def setUpClass(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="model",
         )
-        self.model = glob.glob(os.path.join("./model", "*.onnx"))[0]
-        self.data_reader = DataReader(self.model)
+        cls.model = glob.glob(os.path.join("./model", "*.onnx"))[0]
+        cls.data_reader = DataReader(cls.model)
 
     @classmethod
-    def tearDownClass(self):
+    def teardown_class(cls):
         shutil.rmtree("./model", ignore_errors=True)
         os.remove("quant.onnx")
         if os.path.exists("quant.onnx_data"):
@@ -112,7 +111,7 @@ class TestPostTrainingQuant(unittest.TestCase):
         qmatmul_num_disable_last = _count_op_num(q_model, "QLinearMatMul")
 
         # check quant_last_matmul work
-        self.assertEqual(qmatmul_num_enable_last, qmatmul_num_disable_last + 1)
+        assert qmatmul_num_enable_last == qmatmul_num_disable_last + 1
 
         cfg = config.StaticQuantConfig(
             calibration_data_reader=self.data_reader,
@@ -127,7 +126,7 @@ class TestPostTrainingQuant(unittest.TestCase):
         node_num_extended = len(q_model.graph.node)
 
         # check graph optimization work
-        self.assertGreater(node_num_basic, node_num_extended)
+        assert node_num_basic > node_num_extended
 
         # check op_types_to_quantize work
         cfg = config.StaticQuantConfig(
@@ -141,8 +140,8 @@ class TestPostTrainingQuant(unittest.TestCase):
         )
         quantization.quantize(self.model, "quant.onnx", cfg)
         q_model = onnx.load("quant.onnx")
-        self.assertEqual(_count_op_num(q_model, "QLinearAdd"), 0)
-        self.assertGreater(_count_op_num(q_model, "QLinearMatMul"), 0)
+        assert _count_op_num(q_model, "QLinearAdd") == 0
+        assert _count_op_num(q_model, "QLinearMatMul") > 0
 
         # check nodes_to_quantize work
         quantizable_matmuls = [i.name.split("_quant")[0] for i in q_model.graph.node if i.op_type == "QLinearMatMul"]
@@ -158,7 +157,7 @@ class TestPostTrainingQuant(unittest.TestCase):
         )
         quantization.quantize(self.model, "quant.onnx", cfg)
         q_model = onnx.load("quant.onnx")
-        self.assertEqual(_count_op_num(q_model, "QLinearMatMul"), 1)
+        assert _count_op_num(q_model, "QLinearMatMul") == 1
 
         # check nodes_to_exclude work
         cfg = config.StaticQuantConfig(
@@ -172,7 +171,7 @@ class TestPostTrainingQuant(unittest.TestCase):
         )
         quantization.quantize(self.model, "quant.onnx", cfg)
         q_model = onnx.load("quant.onnx")
-        self.assertEqual(_count_op_num(q_model, "QLinearMatMul"), qmatmul_num_disable_last - 1)
+        assert _count_op_num(q_model, "QLinearMatMul") == qmatmul_num_disable_last - 1
 
     def test_dynamic_quant(self):
         cfg = config.DynamicQuantConfig(
@@ -192,7 +191,3 @@ class TestPostTrainingQuant(unittest.TestCase):
             execution_provider="CPUExecutionProvider",
         )
         quantization.quantize(self.model, "quant.onnx", cfg, ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -2,11 +2,11 @@ import copy
 import itertools
 import os
 import shutil
-import unittest
 
 import numpy as np
 import onnx
 import onnxruntime as ort
+import pytest
 from optimum.exporters.onnx import main_export
 from packaging import version
 
@@ -42,23 +42,23 @@ def build_matmul_model():
     return model
 
 
-class TestRTNQuant(unittest.TestCase):
+class TestRTNQuant:
     @classmethod
-    def setUpClass(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
         )
-        self.gptj = find_onnx_file("./gptj")
-        self.matmul_model = build_matmul_model()
+        cls.gptj = find_onnx_file("./gptj")
+        cls.matmul_model = build_matmul_model()
 
     @classmethod
-    def tearDownClass(self):
+    def teardown_class(cls):
         shutil.rmtree("gptj", ignore_errors=True)
 
-    def setUp(self):
+    def setup_method(self, _method):
         # print the test name
-        logger.info(f"Running ONNXRT TestRTNQuant test: {self.id()}")
+        logger.info(f"Running ONNXRT TestRTNQuant test: {_method.__name__}")
 
     def _check_model_is_quantized(self, model):
         node_optypes = [node.op_type for node in model.graph.node]
@@ -86,7 +86,7 @@ class TestRTNQuant(unittest.TestCase):
 
         fp32_model = copy.deepcopy(self.gptj)
         qmodel = algos.rtn_quantize_entry(fp32_model, quant_config)
-        self.assertIsNotNone(qmodel)
+        assert qmodel is not None
         return qmodel
 
 
@@ -109,7 +109,7 @@ class TestRTNQuantWithInternalAPI(TestRTNQuant):
             d = dict(zip(keys, value))
             quant_config = config.RTNConfig(**d)
             qmodel = self._apply_rtn(quant_config)
-            self.assertEqual(self._count_woq_matmul(qmodel, bits=value[1], group_size=value[2]), 30)
+            assert self._count_woq_matmul(qmodel, bits=value[1], group_size=value[2]) == 30
 
     def test_rtn_config(self):
 
@@ -118,22 +118,22 @@ class TestRTNQuantWithInternalAPI(TestRTNQuant):
             "rtn": {"weight_bits": 4},
         }
         rtn_config2 = config.RTNConfig.from_dict(quant_config_dict["rtn"])
-        self.assertEqual(rtn_config1.to_dict(), rtn_config2.to_dict())
+        assert rtn_config1.to_dict() == rtn_config2.to_dict()
 
         tuning_config = config.RTNConfig.get_config_set_for_tuning()
-        self.assertTrue(isinstance(tuning_config, config.RTNConfig))
+        assert isinstance(tuning_config, config.RTNConfig)
 
     def test_quantize_rtn_from_dict_default(self):
 
         qmodel = self._apply_rtn(quant_config=config.get_default_rtn_config())
-        self.assertIsNotNone(qmodel)
-        self.assertTrue(self._check_model_is_quantized(qmodel))
+        assert qmodel is not None
+        assert self._check_model_is_quantized(qmodel)
 
     def test_quantize_rtn_from_class_beginner(self):
 
         quant_config = config.RTNConfig(weight_bits=4, weight_group_size=32)
         qmodel = self._apply_rtn(quant_config)
-        self.assertIsNotNone(qmodel)
+        assert qmodel is not None
 
     def test_quantize_rtn_fallback(self):
 
@@ -145,9 +145,9 @@ class TestRTNQuantWithInternalAPI(TestRTNQuant):
             nodes_to_exclude=["/h.4/mlp/fc_out/MatMul"],
         )
         qmodel = self._apply_rtn(quant_config)
-        self.assertIsNotNone(qmodel)
-        self.assertEqual(self._count_woq_matmul(qmodel), 29)
-        self.assertFalse(self._check_node_is_quantized(qmodel, "/h.4/mlp/fc_out/MatMul"))
+        assert qmodel is not None
+        assert self._count_woq_matmul(qmodel) == 29
+        assert not self._check_node_is_quantized(qmodel, "/h.4/mlp/fc_out/MatMul")
 
         # test quant_last_matmul
         quant_config = config.RTNConfig(
@@ -158,13 +158,13 @@ class TestRTNQuantWithInternalAPI(TestRTNQuant):
             quant_last_matmul=False,
         )
         qmodel = self._apply_rtn(quant_config)
-        self.assertIsNotNone(qmodel)
-        self.assertEqual(self._count_woq_matmul(qmodel), 29)
-        self.assertFalse(self._check_node_is_quantized(qmodel, "/h.4/mlp/fc_out/MatMul"))
+        assert qmodel is not None
+        assert self._count_woq_matmul(qmodel) == 29
+        assert not self._check_node_is_quantized(qmodel, "/h.4/mlp/fc_out/MatMul")
 
-    @unittest.skipIf(
+    @pytest.mark.skipif(
         version.Version(ort.__version__) < version.Version("1.19.0"),
-        "Please use onnxruntime >= 1.19.0 for QDQ format test",
+        reason="Please use onnxruntime >= 1.19.0 for QDQ format test",
     )
     def test_rtn_with_QDQ_format(self):
 
@@ -175,9 +175,9 @@ class TestRTNQuantWithInternalAPI(TestRTNQuant):
         op21_model.opset_import[0].version = 21
         qmodel = algos.rtn_quantize_entry(op21_model, quant_config)
 
-        self.assertIsNotNone(qmodel)
-        self.assertTrue("MatMul" in [i.op_type for i in qmodel.graph.node])
-        self.assertTrue("DequantizeLinear" in [i.op_type for i in qmodel.graph.node])
+        assert qmodel is not None
+        assert "MatMul" in [i.op_type for i in qmodel.graph.node]
+        assert "DequantizeLinear" in [i.op_type for i in qmodel.graph.node]
 
 
 class TestRTNQuantWithORTLikeAPI(TestRTNQuant):
@@ -191,8 +191,8 @@ class TestRTNQuantWithORTLikeAPI(TestRTNQuant):
             algo_config=algo_config,
         )
         quant.process()
-        self.assertIsNotNone(quant.model)
-        self.assertTrue(self._check_model_is_quantized(quant.model))
+        assert quant.model is not None
+        assert self._check_model_is_quantized(quant.model)
 
     def test_rtn_config_4bits_with_accuracy_level(self):
         algo_config = matmul_4bits_quantizer.RTNWeightOnlyQuantConfig()
@@ -211,10 +211,10 @@ class TestRTNQuantWithORTLikeAPI(TestRTNQuant):
                 if node.op_type == "MatMulNBits":
                     for attr in node.attribute:
                         if attr.name == "accuracy_level":
-                            self.assertEqual(attr.i, accuracy_level)
+                            assert attr.i == accuracy_level
                             break
-            self.assertIsNotNone(quant.model)
-            self.assertTrue(self._check_model_is_quantized(quant.model))
+            assert quant.model is not None
+            assert self._check_model_is_quantized(quant.model)
 
     def test_rtn_config_4bits_with_exclude_node(self):
 
@@ -228,9 +228,9 @@ class TestRTNQuantWithORTLikeAPI(TestRTNQuant):
             nodes_to_exclude=["/h.4/mlp/fc_out/MatMul"],
         )
         quant.process()
-        self.assertIsNotNone(quant.model)
-        self.assertTrue(self._check_model_is_quantized(quant.model))
-        self.assertFalse(self._check_node_is_quantized(quant.model, "/h.4/mlp/fc_out/MatMul"))
+        assert quant.model is not None
+        assert self._check_model_is_quantized(quant.model)
+        assert not self._check_node_is_quantized(quant.model, "/h.4/mlp/fc_out/MatMul")
 
     def test_rtn_config_nbits(self):
 
@@ -245,8 +245,8 @@ class TestRTNQuantWithORTLikeAPI(TestRTNQuant):
                 algo_config=algo_config,
             )
             quant.process()
-            self.assertIsNotNone(quant.model)
-            self.assertEqual(self._count_woq_matmul(quant.model, bits=n_bits, group_size=32), 30)
+            assert quant.model is not None
+            assert self._count_woq_matmul(quant.model, bits=n_bits, group_size=32) == 30
 
     def test_rtn_config_nbits_with_exclude_node(self):
 
@@ -262,8 +262,8 @@ class TestRTNQuantWithORTLikeAPI(TestRTNQuant):
                 nodes_to_exclude=["/h.4/mlp/fc_out/MatMul"],
             )
             quant.process()
-            self.assertIsNotNone(quant.model)
-            self.assertEqual(self._count_woq_matmul(quant.model, bits=n_bits, group_size=32), 29)
+            assert quant.model is not None
+            assert self._count_woq_matmul(quant.model, bits=n_bits, group_size=32) == 29
 
     def test_rtn_with_specified_matmul(self):
 
@@ -278,12 +278,12 @@ class TestRTNQuantWithORTLikeAPI(TestRTNQuant):
             optimization_level=ort.GraphOptimizationLevel.ORT_DISABLE_ALL,
         )
         quant.process()
-        self.assertIsNotNone(quant.model)
-        self.assertEqual(self._count_woq_matmul(quant.model, bits=4, group_size=32), 1)
+        assert quant.model is not None
+        assert self._count_woq_matmul(quant.model, bits=4, group_size=32) == 1
 
-    @unittest.skipIf(
+    @pytest.mark.skipif(
         version.Version(ort.__version__) < version.Version("1.19.0"),
-        "Please use onnxruntime >= 1.19.0 for QDQ format test",
+        reason="Please use onnxruntime >= 1.19.0 for QDQ format test",
     )
     def test_rtn_with_QDQ_format(self):
 
@@ -300,10 +300,6 @@ class TestRTNQuantWithORTLikeAPI(TestRTNQuant):
             optimization_level=ort.GraphOptimizationLevel.ORT_DISABLE_ALL,
         )
         quant.process()
-        self.assertIsNotNone(quant.model)
-        self.assertTrue("MatMul" in [i.op_type for i in quant.model.graph.node])
-        self.assertTrue("DequantizeLinear" in [i.op_type for i in quant.model.graph.node])
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert quant.model is not None
+        assert "MatMul" in [i.op_type for i in quant.model.graph.node]
+        assert "DequantizeLinear" in [i.op_type for i in quant.model.graph.node]

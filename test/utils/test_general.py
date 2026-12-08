@@ -1,7 +1,5 @@
 """Tests for general components."""
 
-import unittest
-
 from onnx_neural_compressor import constants, logger
 from onnx_neural_compressor.quantization import config, tuning
 
@@ -146,7 +144,7 @@ def get_all_config_set() -> Union[config.BaseConfig, List[config.BaseConfig]]:
 config.register_supported_configs()
 
 
-class TestEvaluator(unittest.TestCase):
+class TestEvaluator:
     def test_single_eval_fn(self):
 
         def fake_eval_fn(model):
@@ -155,7 +153,7 @@ class TestEvaluator(unittest.TestCase):
         evaluator = tuning.Evaluator()
         evaluator.set_eval_fn_registry(fake_eval_fn)
         evaluator.self_check()
-        self.assertEqual(evaluator.get_number_of_eval_functions(), 1)
+        assert evaluator.get_number_of_eval_functions() == 1
 
     def test_single_eval_fn_dict(self):
         acc_data = iter([1.0, 0.8, 0.99, 1.0, 0.99, 0.99])
@@ -168,45 +166,44 @@ class TestEvaluator(unittest.TestCase):
         evaluator = tuning.Evaluator()
         evaluator.set_eval_fn_registry(eval_fns)
         evaluator.self_check()
-        self.assertEqual(evaluator.get_number_of_eval_functions(), 1)
+        assert evaluator.get_number_of_eval_functions() == 1
 
 
-class TestBaseConfig(unittest.TestCase):
+class TestBaseConfig:
     @classmethod
-    def setUpClass(self):
+    def setup_class(cls):
         pass
 
     @classmethod
-    def tearDownClass(self):
+    def teardown_class(cls):
         pass
 
-    def setUp(self):
+    def setup_method(self, _method):
         # print the test name
-        logger.info(f"Running TestBaseConfig test: {self.id()}")
+        logger.info(f"Running TestBaseConfig test: {_method.__name__}")
 
     def test_api(self):
         fake_default_config = get_default_fake_config()
-        self.assertEqual(fake_default_config.weight_dtype, "int")
+        assert fake_default_config.weight_dtype == "int"
         config_set = get_all_config_set()
-        self.assertEqual(len(config_set), len(config.config_registry.get_all_config_cls()))
-        self.assertEqual(
-            [i for i in config_set if getattr(i, "name", "None") == FAKE_CONFIG_NAME][0].weight_bits,
-            DEFAULT_WEIGHT_BITS,
-        )
+        assert len(config_set) == len(config.config_registry.get_all_config_cls())
+        assert [i for i in config_set if getattr(i, "name", "None") == FAKE_CONFIG_NAME][
+            0
+        ].weight_bits == DEFAULT_WEIGHT_BITS
 
         model = FakeModel()
         fake_default_config.set_local("OP1_NAME", FakeAlgoConfig(weight_dtype="uint"))
         config_mapping = fake_default_config.to_config_mapping(model)
-        self.assertEqual(config_mapping["OP1_NAME"]["weight_dtype"], "uint")
-        self.assertEqual(config_mapping["OP2_NAME"]["weight_dtype"], "int")
+        assert config_mapping["OP1_NAME"]["weight_dtype"] == "uint"
+        assert config_mapping["OP2_NAME"]["weight_dtype"] == "int"
 
     def test_config_expand_complex_tunable_type(self):
         target_op_type_list_options = [["Conv", "Gemm"], ["Conv", "Matmul"]]
         configs = FakeAlgoConfig(target_op_type_list=target_op_type_list_options)
         configs_list = configs.expand()
-        self.assertEqual(len(configs_list), len(target_op_type_list_options))
+        assert len(configs_list) == len(target_op_type_list_options)
         for i in range(len(configs_list)):
-            self.assertEqual(configs_list[i].target_op_type_list, target_op_type_list_options[i])
+            assert configs_list[i].target_op_type_list == target_op_type_list_options[i]
 
     def test_mixed_two_algos(self):
         model = FakeModel()
@@ -216,128 +213,128 @@ class TestBaseConfig(unittest.TestCase):
         fake1_config = FakeAlgoOneConfig(weight_bits=2, white_list=[OP2_NAME])
         mixed_config = fake_config + fake1_config
         config_mapping = mixed_config.to_config_mapping(model=model)
-        self.assertIn(OP1_NAME, config_mapping)
-        self.assertIn(OP2_NAME, config_mapping)
+        assert OP1_NAME in config_mapping
+        assert OP2_NAME in config_mapping
 
     def test_config_expand(self) -> None:
         cfg = config.RTNConfig(
             weight_bits=[4, 8], weight_sym=[True, False], layer_wise_quant=[True, False], providers=[["CPU"], ["CUDA"]]
         )
         expand_cfgs = cfg.expand()
-        self.assertEqual(expand_cfgs[0].weight_bits, 4)
-        self.assertEqual(expand_cfgs[0].weight_sym, True)
-        self.assertEqual(expand_cfgs[0].layer_wise_quant, True)
-        self.assertEqual(expand_cfgs[0].providers, ["CPU"])
+        assert expand_cfgs[0].weight_bits == 4
+        assert expand_cfgs[0].weight_sym
+        assert expand_cfgs[0].layer_wise_quant
+        assert expand_cfgs[0].providers == ["CPU"]
 
-        self.assertEqual(expand_cfgs[1].weight_bits, 8)
-        self.assertEqual(expand_cfgs[1].weight_sym, True)
-        self.assertEqual(expand_cfgs[1].layer_wise_quant, True)
-        self.assertEqual(expand_cfgs[1].providers, ["CPU"])
+        assert expand_cfgs[1].weight_bits == 8
+        assert expand_cfgs[1].weight_sym
+        assert expand_cfgs[1].layer_wise_quant
+        assert expand_cfgs[1].providers == ["CPU"]
 
-        self.assertEqual(expand_cfgs[2].weight_bits, 4)
-        self.assertEqual(expand_cfgs[2].weight_sym, False)
-        self.assertEqual(expand_cfgs[2].layer_wise_quant, True)
-        self.assertEqual(expand_cfgs[2].providers, ["CPU"])
+        assert expand_cfgs[2].weight_bits == 4
+        assert not expand_cfgs[2].weight_sym
+        assert expand_cfgs[2].layer_wise_quant
+        assert expand_cfgs[2].providers == ["CPU"]
 
-        self.assertEqual(expand_cfgs[3].weight_bits, 8)
-        self.assertEqual(expand_cfgs[3].weight_sym, False)
-        self.assertEqual(expand_cfgs[3].layer_wise_quant, True)
-        self.assertEqual(expand_cfgs[3].providers, ["CPU"])
+        assert expand_cfgs[3].weight_bits == 8
+        assert not expand_cfgs[3].weight_sym
+        assert expand_cfgs[3].layer_wise_quant
+        assert expand_cfgs[3].providers == ["CPU"]
 
-        self.assertEqual(expand_cfgs[4].weight_bits, 4)
-        self.assertEqual(expand_cfgs[4].weight_sym, True)
-        self.assertEqual(expand_cfgs[4].layer_wise_quant, True)
-        self.assertEqual(expand_cfgs[4].providers, ["CUDA"])
+        assert expand_cfgs[4].weight_bits == 4
+        assert expand_cfgs[4].weight_sym
+        assert expand_cfgs[4].layer_wise_quant
+        assert expand_cfgs[4].providers == ["CUDA"]
 
-        self.assertEqual(expand_cfgs[5].weight_bits, 8)
-        self.assertEqual(expand_cfgs[5].weight_sym, True)
-        self.assertEqual(expand_cfgs[5].layer_wise_quant, True)
-        self.assertEqual(expand_cfgs[5].providers, ["CUDA"])
+        assert expand_cfgs[5].weight_bits == 8
+        assert expand_cfgs[5].weight_sym
+        assert expand_cfgs[5].layer_wise_quant
+        assert expand_cfgs[5].providers == ["CUDA"]
 
-        self.assertEqual(expand_cfgs[6].weight_bits, 4)
-        self.assertEqual(expand_cfgs[6].weight_sym, False)
-        self.assertEqual(expand_cfgs[6].layer_wise_quant, True)
-        self.assertEqual(expand_cfgs[6].providers, ["CUDA"])
+        assert expand_cfgs[6].weight_bits == 4
+        assert not expand_cfgs[6].weight_sym
+        assert expand_cfgs[6].layer_wise_quant
+        assert expand_cfgs[6].providers == ["CUDA"]
 
-        self.assertEqual(expand_cfgs[7].weight_bits, 8)
-        self.assertEqual(expand_cfgs[7].weight_sym, False)
-        self.assertEqual(expand_cfgs[7].layer_wise_quant, True)
-        self.assertEqual(expand_cfgs[7].providers, ["CUDA"])
+        assert expand_cfgs[7].weight_bits == 8
+        assert not expand_cfgs[7].weight_sym
+        assert expand_cfgs[7].layer_wise_quant
+        assert expand_cfgs[7].providers == ["CUDA"]
 
-        self.assertEqual(expand_cfgs[8].weight_bits, 4)
-        self.assertEqual(expand_cfgs[8].weight_sym, True)
-        self.assertEqual(expand_cfgs[8].layer_wise_quant, False)
-        self.assertEqual(expand_cfgs[8].providers, ["CPU"])
+        assert expand_cfgs[8].weight_bits == 4
+        assert expand_cfgs[8].weight_sym
+        assert not expand_cfgs[8].layer_wise_quant
+        assert expand_cfgs[8].providers == ["CPU"]
 
-        self.assertEqual(expand_cfgs[9].weight_bits, 8)
-        self.assertEqual(expand_cfgs[9].weight_sym, True)
-        self.assertEqual(expand_cfgs[9].layer_wise_quant, False)
-        self.assertEqual(expand_cfgs[9].providers, ["CPU"])
+        assert expand_cfgs[9].weight_bits == 8
+        assert expand_cfgs[9].weight_sym
+        assert not expand_cfgs[9].layer_wise_quant
+        assert expand_cfgs[9].providers == ["CPU"]
 
-        self.assertEqual(expand_cfgs[10].weight_bits, 4)
-        self.assertEqual(expand_cfgs[10].weight_sym, False)
-        self.assertEqual(expand_cfgs[10].layer_wise_quant, False)
-        self.assertEqual(expand_cfgs[10].providers, ["CPU"])
+        assert expand_cfgs[10].weight_bits == 4
+        assert not expand_cfgs[10].weight_sym
+        assert not expand_cfgs[10].layer_wise_quant
+        assert expand_cfgs[10].providers == ["CPU"]
 
-        self.assertEqual(expand_cfgs[11].weight_bits, 8)
-        self.assertEqual(expand_cfgs[11].weight_sym, False)
-        self.assertEqual(expand_cfgs[11].layer_wise_quant, False)
-        self.assertEqual(expand_cfgs[11].providers, ["CPU"])
+        assert expand_cfgs[11].weight_bits == 8
+        assert not expand_cfgs[11].weight_sym
+        assert not expand_cfgs[11].layer_wise_quant
+        assert expand_cfgs[11].providers == ["CPU"]
 
-        self.assertEqual(expand_cfgs[12].weight_bits, 4)
-        self.assertEqual(expand_cfgs[12].weight_sym, True)
-        self.assertEqual(expand_cfgs[12].layer_wise_quant, False)
-        self.assertEqual(expand_cfgs[12].providers, ["CUDA"])
+        assert expand_cfgs[12].weight_bits == 4
+        assert expand_cfgs[12].weight_sym
+        assert not expand_cfgs[12].layer_wise_quant
+        assert expand_cfgs[12].providers == ["CUDA"]
 
-        self.assertEqual(expand_cfgs[13].weight_bits, 8)
-        self.assertEqual(expand_cfgs[13].weight_sym, True)
-        self.assertEqual(expand_cfgs[13].layer_wise_quant, False)
-        self.assertEqual(expand_cfgs[13].providers, ["CUDA"])
+        assert expand_cfgs[13].weight_bits == 8
+        assert expand_cfgs[13].weight_sym
+        assert not expand_cfgs[13].layer_wise_quant
+        assert expand_cfgs[13].providers == ["CUDA"]
 
-        self.assertEqual(expand_cfgs[14].weight_bits, 4)
-        self.assertEqual(expand_cfgs[14].weight_sym, False)
-        self.assertEqual(expand_cfgs[14].layer_wise_quant, False)
-        self.assertEqual(expand_cfgs[14].providers, ["CUDA"])
+        assert expand_cfgs[14].weight_bits == 4
+        assert not expand_cfgs[14].weight_sym
+        assert not expand_cfgs[14].layer_wise_quant
+        assert expand_cfgs[14].providers == ["CUDA"]
 
-        self.assertEqual(expand_cfgs[15].weight_bits, 8)
-        self.assertEqual(expand_cfgs[15].weight_sym, False)
-        self.assertEqual(expand_cfgs[15].layer_wise_quant, False)
-        self.assertEqual(expand_cfgs[15].providers, ["CUDA"])
+        assert expand_cfgs[15].weight_bits == 8
+        assert not expand_cfgs[15].weight_sym
+        assert not expand_cfgs[15].layer_wise_quant
+        assert expand_cfgs[15].providers == ["CUDA"]
 
     def test_config_expand_with_empty_options(self):
         configs = FakeAlgoConfig(weight_dtype=["int", "float32"], weight_bits=[])
         configs_list = configs.expand()
-        self.assertEqual(len(configs_list), 2)
+        assert len(configs_list) == 2
 
 
-class TestConfigSet(unittest.TestCase):
-    def setUp(self):
+class TestConfigSet:
+    def setup_method(self, _method):
         self.config_set = [get_default_fake_config(), get_default_fake_config()]
         self.config_set_obj = tuning.ConfigSet.from_fwk_configs(self.config_set)
 
     def test_config_set(self) -> None:
-        self.assertEqual(len(self.config_set_obj), len(self.config_set))
-        self.assertEqual(self.config_set_obj[0].weight_bits, self.config_set[0].weight_bits)
+        assert len(self.config_set_obj) == len(self.config_set)
+        assert self.config_set_obj[0].weight_bits == self.config_set[0].weight_bits
 
 
-class TestConfigSampler(unittest.TestCase):
-    def setUp(self):
+class TestConfigSampler:
+    def setup_method(self, _method):
         self.config_set = [get_default_fake_config(), get_default_fake_config()]
         self.seq_sampler = tuning.SequentialSampler(self.config_set)
 
     def test_config_sampler(self) -> None:
-        self.assertEqual(list(self.seq_sampler), list(range(len(self.config_set))))
+        assert list(self.seq_sampler) == list(range(len(self.config_set)))
 
 
-class TestConfigLoader(unittest.TestCase):
-    def setUp(self):
+class TestConfigLoader:
+    def setup_method(self, _method):
         self.config_set = [FakeAlgoConfig(weight_bits=4), FakeAlgoConfig(weight_bits=8)]
         self.loader = tuning.ConfigLoader(self.config_set)
 
     def test_config_loader(self) -> None:
-        self.assertEqual(len(list(self.loader)), len(self.config_set))
+        assert len(list(self.loader)) == len(self.config_set)
         for i, cfg in enumerate(self.loader):
-            self.assertEqual(cfg, self.config_set[i])
+            assert cfg == self.config_set[i]
 
     def test_config_loader_skip_verified_config(self) -> None:
         config_set = [FakeAlgoConfig(weight_bits=[4, 8]), FakeAlgoConfig(weight_bits=8)]
@@ -345,8 +342,4 @@ class TestConfigLoader(unittest.TestCase):
         config_count = 0
         for i, _ in enumerate(config_loader):
             config_count += 1
-        self.assertEqual(config_count, 2)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert config_count == 2

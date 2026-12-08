@@ -2,11 +2,11 @@ import collections
 import copy
 import os
 import shutil
-import unittest
 
 import numpy as np
 import onnx
 import onnxruntime as ort
+import pytest
 
 from onnx_neural_compressor import quantization
 from onnx_neural_compressor.algorithms.post_training_quant import quantizer
@@ -58,7 +58,7 @@ def build_model():
     return model
 
 
-class TestQuantizer(unittest.TestCase):
+class TestQuantizer:
     qlinear_backend = "qoperator"
     qdq_backend = "qdq"
 
@@ -72,11 +72,11 @@ class TestQuantizer(unittest.TestCase):
     }
 
     @classmethod
-    def setUpClass(cls):
+    def setup_class(cls):
         os.makedirs("./onnxrt_test")
 
     @classmethod
-    def tearDownClass(cls):
+    def teardown_class(cls):
         shutil.rmtree("./onnxrt_test", ignore_errors=True)
         os.remove("int8.onnx")
         os.remove("qdq.onnx")
@@ -168,32 +168,24 @@ class TestQuantizer(unittest.TestCase):
         }
 
         q_model = self.qlinear_test(model, q_config, quantize_params, ["Resize", "Conv"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
 
         q_model = self.qdq_test(model, q_config, quantize_params, ["Resize", "Conv"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 4
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 3)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 4
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 3
 
         # test opset version 10
         model = onnx.helper.make_model(graph, opset_imports=[onnx.helper.make_opsetid("", 10)])
         model.ir_version = 7  # use stable onnx ir version
 
         q_model = self.qlinear_test(model, q_config, quantize_params, ["Resize", "Conv"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
 
         q_model = self.qdq_test(model, q_config, quantize_params, ["Resize", "Conv"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 3
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 3
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
 
     def test_argmax(self):
         input_name = "input"
@@ -257,10 +249,8 @@ class TestQuantizer(unittest.TestCase):
             "output": [np.uint8(0), np.float32(10.0)],
         }
         q_model = self.qlinear_test(model, q_config, quantize_params, ["Conv", "ArgMax"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
 
     def test_gemm(self):
         input_name = "input"
@@ -303,15 +293,11 @@ class TestQuantizer(unittest.TestCase):
             "output": [np.uint8(0), np.float32(10.0)],
         }
         q_model = self.qlinear_test(model, q_config, quantize_params, ["Gemm"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         q_model = self.qdq_test(model, q_config, quantize_params, ["Gemm"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 4
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 4
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
 
         # test gemm with non-constant bias
         bias_tensor = onnx.helper.make_tensor_value_info(bias_name, onnx.TensorProto.FLOAT, [100])
@@ -331,15 +317,11 @@ class TestQuantizer(unittest.TestCase):
         model = onnx.helper.make_model(graph, opset_imports=[onnx.helper.make_opsetid("", 13)])
         model.ir_version = 7
         q_model = self.qlinear_test(model, q_config, quantize_params, ["Gemm"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 0)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 0
         q_model = self.qdq_test(model, q_config, quantize_params, ["Gemm"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 3
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 3
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
 
     def test_embed(self):
         input_ids_shape = [1, 4]
@@ -425,17 +407,11 @@ class TestQuantizer(unittest.TestCase):
             "input_ids": [np.uint8(10.0), np.float32(0)],
         }
         q_model = self.qlinear_test(model, q_config, quantize_params, ["EmbedLayerNormalization"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["QEmbedLayerNormalization"], 1
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QEmbedLayerNormalization"] == 1
 
         q_model = self.qdq_test(model, q_config, quantize_params, ["EmbedLayerNormalization"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 5
-        )
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["EmbedLayerNormalization"], 1
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 5
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["EmbedLayerNormalization"] == 1
 
     def test_LSTM(self):
         input_shape = [1, 1, 200]
@@ -471,9 +447,7 @@ class TestQuantizer(unittest.TestCase):
 
         q_config = {"lstm": self.q_config}
         q_model = self.dynamic_test(model, q_config, None, ["LSTM"])
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLSTM"], 1
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLSTM"] == 1
 
     def test_concat_reshape_pooling(self):
         model = build_model()
@@ -505,17 +479,13 @@ class TestQuantizer(unittest.TestCase):
         q_model = self.qlinear_test(
             model, q_config, quantize_params, quantizable_op_types, **{"dedicated_qdq_pair": True}
         )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types, **{"dedicated_qdq_pair": True})
         q_model.save("test.onnx")
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 7)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 9
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 7
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 9
 
         q_config = {
             "Reshape": self.q_config,
@@ -525,16 +495,12 @@ class TestQuantizer(unittest.TestCase):
             "AveragePool": self.q_config,
         }
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 3
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 3
 
         q_config = {
             "Reshape": self.q_config,
@@ -544,16 +510,12 @@ class TestQuantizer(unittest.TestCase):
             "AveragePool": self.q_config,
         }
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 0)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 0
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 0)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 0
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
         q_config = {
             "Reshape": self.q_config,
@@ -563,17 +525,13 @@ class TestQuantizer(unittest.TestCase):
             "AveragePool": "fp32",
         }
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["AveragePool"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["AveragePool"] == 1
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 6
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 6
 
         quantize_params = {
             "input": [np.uint8(10.0), np.float32(0)],
@@ -596,13 +554,11 @@ class TestQuantizer(unittest.TestCase):
             "AveragePool": self.q_config,
         }
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["Add"], 2)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["Add"] == 2
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 6)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 8
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 6
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 8
 
     def test_conv(self):
         for op in ["Conv", "FusedConv"]:
@@ -627,19 +583,11 @@ class TestQuantizer(unittest.TestCase):
             }
             quantizable_op_types = ["Conv"]
             q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-            )
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
             q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 4
-            )
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 3
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 4
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 3
 
     def test_matmul(self):
         A = onnx.helper.make_tensor_value_info("A", onnx.TensorProto.FLOAT, [1, 1, 5, 5])
@@ -658,35 +606,27 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 3
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 3
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
 
         q_config = {"Matmul": self.q_config}
         q_model = self.dynamic_test(model, q_config, None, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["MatMulInteger"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["MatMulInteger"] == 1
 
         quantize_params = {"A": [np.float32(10.0)], "B": [np.float32(10.0)], "C": [np.float32(10.0)]}
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
 
         quantize_params = {}
         q_model = self.dynamic_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["MatMulInteger"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["MatMulInteger"] == 1
 
     def test_attention(self):
         A = onnx.helper.make_tensor_value_info("A", onnx.TensorProto.FLOAT, [1, 1, 5, 5])
@@ -706,18 +646,14 @@ class TestQuantizer(unittest.TestCase):
         quantizable_op_types = ["Attention"]
 
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QAttention"], 1)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QAttention"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
         self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
         q_config = {"Attention": self.q_config}
         q_model = self.dynamic_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLinear"], 2
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLinear"] == 2
 
         E = onnx.helper.make_tensor_value_info("E", onnx.TensorProto.INT32, [1, 1, 5, 5])
         F = onnx.helper.make_tensor_value_info("F", onnx.TensorProto.FLOAT, [1, 1, 5, 5])
@@ -734,22 +670,16 @@ class TestQuantizer(unittest.TestCase):
         quantizable_op_types = ["Attention"]
 
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 2
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 2
 
         q_config = {"Attention": self.q_config}
         q_model = self.dynamic_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLinear"], 2
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DynamicQuantizeLinear"] == 2
 
     def test_gather(self):
         input_tensor = onnx.helper.make_tensor_value_info("input", onnx.TensorProto.FLOAT, [3, 2])
@@ -786,20 +716,16 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["Gather", "MatMul"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 3)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 4
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 3
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 4
 
         q_config = {"Gather": self.q_config, "MatMul": self.q_config}
         q_model = self.dynamic_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(len(q_model.model.graph.node), 6)
+        assert len(q_model.model.graph.node) == 6
 
     def test_split(self):
         D = onnx.helper.make_tensor_value_info("D", onnx.TensorProto.FLOAT, [100, 2])
@@ -833,16 +759,12 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["Split", "MatMul"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 2
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 2
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 5
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 5
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
 
     def test_pad(self):
         b_value = np.array([0, 1, 1, 0, 1, 1]).astype(np.int64)
@@ -893,15 +815,11 @@ class TestQuantizer(unittest.TestCase):
             }
             quantizable_op_types = ["Conv", "Pad"]
             q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
             q_model = self.qdq_test(
                 model, q_config, quantize_params, quantizable_op_types, **{"dedicated_qdq_pair": True}
             )
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 4
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 4
 
         node = onnx.helper.make_node("Pad", ["E", "B", "D"], ["C"], name="Pad", mode="constant")
         graph = onnx.helper.make_graph([node], "test_graph_1", [E, B, D], [C], [E_init, B_init, D_init])
@@ -910,14 +828,10 @@ class TestQuantizer(unittest.TestCase):
         quantizable_op_types = ["Pad"]
         q_config = {"Pad": self.q_config}
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 2
-        )
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 2
 
     def test_binary(self):
         for op in ["Mul", "Add"]:
@@ -935,24 +849,16 @@ class TestQuantizer(unittest.TestCase):
             }
             quantizable_op_types = [op]
             q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
             q_model = self.qlinear_test(model, q_config, {}, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
             q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
             q_model = self.qdq_test(model, q_config, {}, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
     def test_relu(self):
         A = onnx.helper.make_tensor_value_info("A", onnx.TensorProto.FLOAT, [1, 1, 5, 5])
@@ -983,18 +889,18 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["Conv", "Relu"]
         q_model = self.qlinear_test(tmp_model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(len(q_model.model.graph.node), 4)
+        assert len(q_model.model.graph.node) == 4
         q_model = self.qdq_test(tmp_model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(len(q_model.model.graph.node), 7)
+        assert len(q_model.model.graph.node) == 7
 
         sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
         session = ort.InferenceSession(model.SerializeToString(), sess_options, providers=ort.get_available_providers())
         tmp_model = onnx.load(sess_options.optimized_model_filepath)
         q_model = self.qlinear_test(tmp_model, q_config, quantize_params, quantizable_op_types)
         q_model.save("test.onnx")
-        self.assertEqual(len(q_model.model.graph.node), 5)
+        assert len(q_model.model.graph.node) == 5
         q_model = self.qdq_test(tmp_model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(len(q_model.model.graph.node), 8)
+        assert len(q_model.model.graph.node) == 8
 
         graph = onnx.helper.make_graph([conv_node, relu_node, add_node], "test_graph_2", [A, B, E], [F])
         model = onnx.helper.make_model(graph, **{"opset_imports": [onnx.helper.make_opsetid("", 13)]})
@@ -1002,9 +908,9 @@ class TestQuantizer(unittest.TestCase):
         session = ort.InferenceSession(model.SerializeToString(), sess_options, providers=ort.get_available_providers())
         tmp_model = onnx.load(sess_options.optimized_model_filepath)
         q_model = self.qlinear_test(tmp_model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(len(q_model.model.graph.node), 5)
+        assert len(q_model.model.graph.node) == 5
         q_model = self.qdq_test(tmp_model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(len(q_model.model.graph.node), 8)
+        assert len(q_model.model.graph.node) == 8
 
     def test_clip(self):
         A = onnx.helper.make_tensor_value_info("A", onnx.TensorProto.FLOAT, [1, 1, 5, 5])
@@ -1032,15 +938,11 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["Conv", "Clip"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 3
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 3)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 3
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 3
 
     def test_activation(self):
         for op in ["LeakyRelu", "Sigmoid"]:
@@ -1053,38 +955,26 @@ class TestQuantizer(unittest.TestCase):
             quantize_params = {"A": [np.uint8(10.0), np.float32(0)], "B": [np.uint8(10.0), np.float32(0)]}
             quantizable_op_types = [op]
             q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
 
             q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 2
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 2
 
             a_value = np.random.randn(1, 10).astype(np.float32)
             A_init = onnx.helper.make_tensor("A", onnx.TensorProto.FLOAT, [1, 10], a_value.reshape(10).tolist())
             graph = onnx.helper.make_graph([node], "test_graph_1", [A], [B], [A_init])
             model = onnx.helper.make_model(graph)
             q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
 
             q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 2
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 2
 
             q_model = self.qlinear_test(model, q_config, {}, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
             q_model = self.qdq_test(model, q_config, {}, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
         for op in ["Relu"]:
             B = onnx.helper.make_tensor_value_info("B", onnx.TensorProto.FLOAT, [1, 10])
@@ -1096,38 +986,26 @@ class TestQuantizer(unittest.TestCase):
             quantize_params = {"A": [np.uint8(10.0), np.float32(0)], "B": [np.uint8(10.0), np.float32(0)]}
             quantizable_op_types = [op]
             q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
             q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
             a_value = np.random.randn(1, 10).astype(np.float32)
             A_init = onnx.helper.make_tensor("A", onnx.TensorProto.FLOAT, [1, 10], a_value.reshape(10).tolist())
             graph = onnx.helper.make_graph([node], "test_graph_1", [A], [B], [A_init])
             model = onnx.helper.make_model(graph)
             q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
             q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
             q_model = self.qlinear_test(model, q_config, {}, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
             q_model = self.qdq_test(model, q_config, {}, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 0
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 0
 
     def test_pooling(self):
         op = "MaxPool"
@@ -1164,15 +1042,11 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["Conv", op]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 4
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 4
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
 
         op = "GlobalAveragePool"
         B = onnx.helper.make_tensor_value_info("B", onnx.TensorProto.FLOAT, [1, 5, 1, 1])
@@ -1187,19 +1061,11 @@ class TestQuantizer(unittest.TestCase):
             opset.version = opset_version
             model = onnx.helper.make_model(graph, opset_imports=[opset])
             q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-            )
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
             q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 2
-            )
-            self.assertEqual(
-                collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2
-            )
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 2
+            assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
 
         A = onnx.helper.make_tensor_value_info("A", onnx.TensorProto.FLOAT, [1, 1, 5, 5])
         B = onnx.helper.make_tensor_value_info("B", onnx.TensorProto.FLOAT, [1, 1, 3, 3])
@@ -1220,16 +1086,12 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["Conv", op]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 4
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 4
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
 
     def test_exclude_node(self):
         A = onnx.helper.make_tensor_value_info("A", onnx.TensorProto.FLOAT, [1, 5, 5, 1])
@@ -1252,10 +1114,10 @@ class TestQuantizer(unittest.TestCase):
         quantizable_op_types = ["Conv", "MaxPool"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
         q_model.save("int8.onnx")
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 2)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 2
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 3)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 3
 
     def test_more_direct8bit_nodes(self):
         # test direct q8 nodes: MatMul-Flatten-Abs-Sign-ShrinK-MatMul
@@ -1323,21 +1185,17 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul", "Flatten", "Abs", "Sign", "Shrink"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
         q_model.save("qdq.onnx")
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 9
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 7)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 9
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 7
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
     def test_expand(self):
         # test expand nodes: MatMul-Expand-MatMul
@@ -1389,20 +1247,16 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul", "Expand"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 6
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 6
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
     def test_slice(self):
         # test slice nodes: MatMul-Slice-MatMul
@@ -1456,20 +1310,16 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul", "Slice"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 6
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 6
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
     def test_mod(self):
         # test mode nodes: MatMul-Mod-MatMul
@@ -1529,20 +1379,16 @@ class TestQuantizer(unittest.TestCase):
         quantizable_op_types = ["MatMul", "Mod"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
         q_model.save("test.onnx")
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 8
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 5)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 8
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 5
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
     def test_reducemin_reducemax(self):
         # MatMul-ReduceMin-MatMul
@@ -1598,20 +1444,16 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul", "ReduceMin"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 6
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 6
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         # MatMul-ReduceMax-MatMul
         input_tensor = onnx.helper.make_tensor_value_info("input", onnx.TensorProto.FLOAT, [3, 2, 3])
@@ -1666,20 +1508,16 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul", "ReduceMax"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 6
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 6
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
     def test_tile(self):
         # test Tile nodes: MatMul-Tile-MatMul
@@ -1730,20 +1568,16 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul", "Tile"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 6
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 6
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
     def test_centercroppad(self):
         # test CenterCropPad nodes: MatMul-CenterCropPad-MatMul
@@ -1800,20 +1634,16 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul", "CenterCropPad"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 6
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 6
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
     def test_gathernd(self):
         # test GatherND nodes: MatMul-GatherND-MatMul
@@ -1869,20 +1699,16 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul", "GatherND"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 6
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 6
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
     def test_gatherelements(self):
         # test GatherElements nodes: MatMul-GatherElements-MatMul
@@ -1940,21 +1766,13 @@ class TestQuantizer(unittest.TestCase):
         }
         quantizable_op_types = ["MatMul", "GatherElements"]
         q_model = self.qlinear_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 1
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 1)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 1
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 1
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
+        assert session is not None
 
         q_model = self.qdq_test(model, q_config, quantize_params, quantizable_op_types)
-        self.assertEqual(
-            collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"], 6
-        )
-        self.assertEqual(collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"], 4)
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["DequantizeLinear"] == 6
+        assert collections.Counter([node.op_type for node in q_model.model.graph.node])["QuantizeLinear"] == 4
         session = ort.InferenceSession(q_model.model.SerializeToString(), providers=["CPUExecutionProvider"])
-        self.assertIsNotNone(session)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert session is not None
