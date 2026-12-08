@@ -67,16 +67,16 @@ def _count_op_num(model, optype):
 
 class TestPostTrainingQuant:
     @classmethod
-    def setup_class(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="model",
         )
-        self.model = glob.glob(os.path.join("./model", "*.onnx"))[0]
-        self.data_reader = DataReader(self.model)
+        cls.model = glob.glob(os.path.join("./model", "*.onnx"))[0]
+        cls.data_reader = DataReader(cls.model)
 
     @classmethod
-    def teardown_class(self):
+    def teardown_class(cls):
         shutil.rmtree("./model", ignore_errors=True)
         os.remove("quant.onnx")
         if os.path.exists("quant.onnx_data"):

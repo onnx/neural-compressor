@@ -44,24 +44,24 @@ def build_simple_onnx_model():
 
 class TestQuantizationConfig:
     @classmethod
-    def setup_class(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
         )
-        self.gptj = find_onnx_file("./gptj")
+        cls.gptj = find_onnx_file("./gptj")
 
         simple_onnx_model = build_simple_onnx_model()
         onnx.save(simple_onnx_model, "simple_onnx_model.onnx")
-        self.simple_onnx_model = "simple_onnx_model.onnx"
+        cls.simple_onnx_model = "simple_onnx_model.onnx"
 
         data = {"weight_bits": 4, "weight_group_size": 128}
-        self.json_filename = "rtn_config.json"
-        with open(self.json_filename, "w") as file:
+        cls.json_filename = "rtn_config.json"
+        with open(cls.json_filename, "w") as file:
             json.dump(data, file)
 
     @classmethod
-    def teardown_class(self):
+    def teardown_class(cls):
         shutil.rmtree("gptj", ignore_errors=True)
         os.remove("simple_onnx_model.onnx")
         os.remove("rtn_config.json")

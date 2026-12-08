@@ -171,11 +171,11 @@ class TestEvaluator:
 
 class TestBaseConfig:
     @classmethod
-    def setup_class(self):
+    def setup_class(cls):
         pass
 
     @classmethod
-    def teardown_class(self):
+    def teardown_class(cls):
         pass
 
     def setup_method(self, _method):

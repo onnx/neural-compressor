@@ -86,19 +86,19 @@ def build_matmul_model():
 
 class TestGPTQQuant:
     @classmethod
-    def setup_class(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
         )
-        self.gptj = find_onnx_file("./gptj")
-        self.calibration_data_reader = DummyNLPDataloader("hf-internal-testing/tiny-random-gptj")
+        cls.gptj = find_onnx_file("./gptj")
+        cls.calibration_data_reader = DummyNLPDataloader("hf-internal-testing/tiny-random-gptj")
 
-        self.matmul_model = build_matmul_model()
-        self.matmul_data_reader = MatMulDataloader()
+        cls.matmul_model = build_matmul_model()
+        cls.matmul_data_reader = MatMulDataloader()
 
     @classmethod
-    def teardown_class(self):
+    def teardown_class(cls):
         shutil.rmtree("gptj", ignore_errors=True)
 
     def setup_method(self, _method):

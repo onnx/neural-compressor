@@ -65,7 +65,7 @@ class DummyNLPDataloader(data_reader.CalibrationDataReader):
 
 class TestLayerWiseQuant:
     @classmethod
-    def setup_class(self):
+    def setup_class(cls):
         # onnx model exported with transformers>=4.38.0 is different with low version
         # which will cause layer-wise quant ut to fail
         # limit transformers to 4.37.2
@@ -73,7 +73,7 @@ class TestLayerWiseQuant:
         llama_id = "yujiepan/llama-2-tiny-3layers-random"
         main_export(llama_id, output="llama-2-tiny-3layers-random", task="text-generation-with-past")
         model_path = find_onnx_file("llama-2-tiny-3layers-random")
-        self.llama = model_path
+        cls.llama = model_path
 
         model = onnx.load(model_path)
         model = symbolic_shape_infer.SymbolicShapeInference.infer_shapes(model, auto_merge=True)
@@ -85,11 +85,11 @@ class TestLayerWiseQuant:
         sess_options.optimized_model_filepath = "llama-2-tiny-3layers-random/optimized_model.onnx"
         ort.InferenceSession(infer_shape_model_path, sess_options, providers=["CPUExecutionProvider"])
 
-        self.llama_optimized = "llama-2-tiny-3layers-random/optimized_model.onnx"
-        self.calibration_data_reader = DummyNLPDataloader(llama_id, self.llama_optimized)
+        cls.llama_optimized = "llama-2-tiny-3layers-random/optimized_model.onnx"
+        cls.calibration_data_reader = DummyNLPDataloader(llama_id, cls.llama_optimized)
 
     @classmethod
-    def teardown_class(self):
+    def teardown_class(cls):
         shutil.rmtree("llama-2-tiny-3layers-random", ignore_errors=True)
 
     def setup_method(self, _method):

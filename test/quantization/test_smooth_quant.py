@@ -55,17 +55,17 @@ class DataReader(data_reader.CalibrationDataReader):
 
 class TestONNXRTSmoothQuant:
     @classmethod
-    def setup_class(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
         )
-        self.gptj = glob.glob(os.path.join("./gptj", "*.onnx"))[0]
-        self.data_reader = DataReader(self.gptj)
-        self.quant_gptj = os.path.join("./gptj", "quant_model.onnx")
+        cls.gptj = glob.glob(os.path.join("./gptj", "*.onnx"))[0]
+        cls.data_reader = DataReader(cls.gptj)
+        cls.quant_gptj = os.path.join("./gptj", "quant_model.onnx")
 
     @classmethod
-    def teardown_class(self):
+    def teardown_class(cls):
         shutil.rmtree("./gptj", ignore_errors=True)
         os.remove("Optimized_model.onnx")
 

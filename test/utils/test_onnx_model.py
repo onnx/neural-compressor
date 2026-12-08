@@ -59,12 +59,12 @@ def build_matmul_model():
 
 class TestONNXModel:
     @classmethod
-    def setup_class(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
         )
-        self.gptj = find_onnx_file("./gptj")
+        cls.gptj = find_onnx_file("./gptj")
 
         model = Net(512, 1024 * 1024)
         input = torch.randn(512, requires_grad=True)
@@ -75,14 +75,14 @@ class TestONNXModel:
             torch.onnx.export(
                 model, (input,), os.path.join(folder_path, "model.onnx"), do_constant_folding=True, opset_version=13
             )
-        self.large_model = os.path.join(folder_path, "model.onnx")
+        cls.large_model = os.path.join(folder_path, "model.onnx")
 
         matmul_add_model = build_matmul_model()
         onnx.save(matmul_add_model, "matmul_add.onnx")
-        self.matmul_add_model = "matmul_add.onnx"
+        cls.matmul_add_model = "matmul_add.onnx"
 
     @classmethod
-    def teardown_class(self):
+    def teardown_class(cls):
         shutil.rmtree("./gptj", ignore_errors=True)
         shutil.rmtree("./large_model", ignore_errors=True)
         os.remove("matmul_add.onnx")

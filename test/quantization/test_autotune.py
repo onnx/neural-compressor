@@ -70,16 +70,16 @@ class DataReader(data_reader.CalibrationDataReader):
 
 class TestONNXRTAutoTune:
     @classmethod
-    def setup_class(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
         )
-        self.gptj = glob.glob(os.path.join("./gptj", "*.onnx"))[0]
-        self.data_reader = DataReader(self.gptj)
+        cls.gptj = glob.glob(os.path.join("./gptj", "*.onnx"))[0]
+        cls.data_reader = DataReader(cls.gptj)
 
     @classmethod
-    def teardown_class(self):
+    def teardown_class(cls):
         shutil.rmtree("./gptj", ignore_errors=True)
 
     @mock.patch("onnx_neural_compressor.logger.warning")
