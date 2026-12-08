@@ -5,9 +5,9 @@ name: Create Releases
 
 on:
   push:
-    branches: [main, rel-*]
+    branches: [main]
   pull_request:
-    branches: [main, rel-*]
+    branches: [main]
   merge_group:
   schedule:
     - cron: '0 0 * * MON'
@@ -20,7 +20,7 @@ on:
         default: preview
         required: true
       publish:
-        description: Publish tested release packages (requires a matching rel-X.Y.Z branch)
+        description: Publish tested release packages (requires a matching version tag)
         type: choice
         options: [none, testpypi, pypi]
         default: none
@@ -112,7 +112,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.repository == 'onnx/neural-compressor' &&
-      startsWith(github.ref, 'refs/heads/rel-') &&
+      startsWith(github.ref, 'refs/tags/v') &&
       inputs.build_mode == 'release' &&
       (inputs.publish == 'testpypi' || inputs.publish == 'pypi')
     runs-on: ubuntu-24.04

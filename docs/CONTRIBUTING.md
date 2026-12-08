@@ -63,7 +63,7 @@ ruff format .
 ## Pull Request Template
 
 Release managers should follow the [release process](Releasing.md) for version
-changes, release branches, package validation, and publication.
+changes, release tags, package validation, and publication.
 
 See [PR template](/.github/pull_request_template.md)
 

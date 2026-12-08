@@ -20,7 +20,7 @@ def prepare(**changes):
         publish="pypi",
         event="workflow_dispatch",
         repository="onnx/neural-compressor",
-        ref="refs/heads/rel-1.1.0",
+        ref="refs/tags/v1.1.0",
         today=datetime.date(2026, 11, 26),
     )
     arguments.update(changes)
@@ -30,7 +30,7 @@ def prepare(**changes):
 @pytest.mark.parametrize("version", ["1.1.0", "1.1.0rc1", "1.1.0rc12"])
 @pytest.mark.parametrize("publish", ["testpypi", "pypi"])
 def test_release_and_candidate_versions(version, publish):
-    assert prepare(version=version, publish=publish) == version
+    assert prepare(version=version, publish=publish, ref=f"refs/tags/v{version}") == version
 
 
 def test_preview_is_explicit_and_date_based():
@@ -47,7 +47,8 @@ def test_preview_is_explicit_and_date_based():
         {"repository": "someone/neural-compressor"},
         {"ref": "refs/heads/main"},
         {"ref": "refs/heads/rel-1.1.1"},
-        {"ref": "refs/tags/v1.1.0"},
+        {"ref": "refs/tags/v1.1.1"},
+        {"ref": "refs/tags/v1.1.0rc1"},
         {"version": "1.1.0+local"},
         {"version": "1.1.0.dev1"},
         {"version": "1.1.0rc0"},
