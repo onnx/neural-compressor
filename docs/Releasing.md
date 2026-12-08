@@ -1,8 +1,7 @@
 # Releasing ONNX Neural Compressor
 
-This process follows [ONNX's release conventions](https://github.com/onnx/onnx/blob/main/docs/OnnxReleases.md):
-one `VERSION_NUMBER` file, `rel-X.Y.Z` branches, `X.Y.ZrcN` candidates, manual
-publication, protected environments, and PyPI Trusted Publishing. The package is
+Releases use one `VERSION_NUMBER` file, version tags on `main`, `X.Y.ZrcN`
+candidates, manual publication, protected environments, and PyPI Trusted Publishing. The package is
 pure Python, so a single universal wheel and source archive serve all platforms.
 
 ## Version source
@@ -20,9 +19,10 @@ change does not select a new release or make that version publishable again.
 
 ## One-time administrator setup
 
-Create GitHub environments `testpypi` and `pypi`, with required
-release reviewers and deployment branch restrictions allowing only `rel-*`.
-Configure branch protection for release branches; it is not created by the YAML.
+Create GitHub environments `testpypi` and `pypi`, with required release reviewers
+and deployment tag restrictions allowing `v*`. Protect `main` and version tags;
+these settings are not created by the YAML. Existing environments restricted to
+`rel-*` branches must be updated to allow version tags before publishing.
 
 Register a Trusted Publisher on the `onnx-neural-compressor` project on both
 TestPyPI and PyPI with:
@@ -44,21 +44,21 @@ access and must be configured before requesting publication.
    Python/dependency support, and known issues. Link the relevant PRs.
    Start from [the unreleased notes](ReleaseNotes.md) and verify the
    [compatibility policy](Compatibility.md) against the release's CI results.
-2. Cut `rel-X.Y.Z` from the tested `main` commit. For example, `rel-1.1.0`.
-3. Set `VERSION_NUMBER` on that branch to `X.Y.Zrc1` through a reviewed PR.
-4. Advance `main` to the next planned version in a separate PR.
-5. Apply fixes to `main` and cherry-pick release fixes onto the release branch.
+2. Set `VERSION_NUMBER` to `X.Y.Zrc1` through a reviewed PR to `main`.
+3. After CI passes, create the immutable `vX.Y.Zrc1` tag at that `main` commit.
+4. Merge fixes to `main` and increment the candidate version before tagging a new
+   candidate. Changes merged to `main` between candidates are included in the next one.
 
 ## Build and validate
 
-The **Create Releases** workflow runs for PRs, pushes to `main` / `rel-*`, merge
+The **Create Releases** workflow runs for PRs, pushes to `main`, merge
 queues, weekly on Monday at 00:00 UTC, and manual dispatches. Automatic runs only
 build preview artifacts, appending `.devYYYYMMDD` in UTC to `VERSION_NUMBER` in
 the temporary checkout. They never publish and do not commit the version change.
 Preview artifacts keep the `onnx-neural-compressor` distribution name; no separate
 weekly PyPI project is needed.
 
-For a release candidate or final build, select the release branch and choose:
+For a release candidate or final build, select its version tag and choose:
 
 - `build_mode: release` to build the exact checked-in version.
 - `publish: none` for a dry run (the default publication choice).
@@ -81,22 +81,22 @@ python -m twine check --strict dist/*
 
 ## Publish candidates and the final release
 
-1. Run **Create Releases** from `rel-X.Y.Z`, with `build_mode: release` and
+1. Run **Create Releases** from `vX.Y.Zrc1`, with `build_mode: release` and
    `publish: testpypi`. Review the successful checks and approve the environment
-   deployment. The branch suffix must match the version, with an optional `rcN`.
+   deployment. The tag must match the version in `VERSION_NUMBER`.
 2. Validate the candidate with downstream users. Candidates can also be published
    to PyPI by selecting `publish: pypi`, as in ONNX's release process.
 3. Fix problems and increment the candidate number before publishing another build.
-4. When ready, remove `rcN` in a reviewed PR on the release branch. Run a dry build,
-   draft release notes, and create the immutable `vX.Y.Z` tag at the tested commit.
+4. When ready, remove `rcN` in a reviewed PR on `main`. After CI passes, draft
+   release notes and create the immutable `vX.Y.Z` tag at that commit.
 5. Dispatch with `build_mode: release` and `publish: pypi`. After all artifact checks
    pass, approve the `pypi` deployment. The job attests and uploads the exact
    artifacts tested in that workflow run; it does not rebuild or check out code.
 6. Publish the GitHub release notes and announce the release through the project's
-   usual channels. Merge any release-only fixes back into `main`.
+   usual channels. Advance `main` to the next planned version in a reviewed PR.
 
 Publication is accepted only for manual release builds in `onnx/neural-compressor`
-on a matching release branch. Preview publication and mismatched versions fail
+at a matching version tag. Preview publication and mismatched versions fail
 before the build. PyPI versions cannot be overwritten: use a new version for a
 replacement. Never move a published release tag. Workflow dispatch itself does not
-create tags, GitHub releases, release branches, environments, or publisher registrations.
+create tags, GitHub releases, environments, or publisher registrations.
