@@ -56,6 +56,10 @@ def _apply_awq_scale(model, weight_config, absorb_pairs, output_dicts):
                 )
             )
             continue
+        if parent is None:
+            # The nodes read a graph input, so no node can absorb 1 / scale and scaling
+            # their weights would change the output
+            continue
         inp = np.concatenate(output_dicts[nodes[0].input[0]], axis=0)
         inp_scale = np.mean(np.reshape(np.abs(inp), (-1, inp[0].shape[-1])), axis=0)
         dtype = None
@@ -136,8 +140,6 @@ def _apply_awq_scale(model, weight_config, absorb_pairs, output_dicts):
             if init_share_num == 1:
                 model.remove_initializer(weight_tensor)
 
-        if parent is None:
-            continue
         parent = model.get_node(parent)
         if parent is None or parent.name in updated_nodes:
             continue

@@ -202,7 +202,10 @@ class MatMulNBitsQuantizer:
             sess_options.add_session_config_entry(
                 "session.optimized_model_external_initializers_min_size_in_bytes", "1024"
             )
-            session = ort.InferenceSession(model, sess_options, providers=["CPUExecutionProvider"])
+            # RTN, GPTQ and AWQ only quantize MatMul, so keep MatMul+Add from being fused into Gemm
+            session = ort.InferenceSession(
+                model, sess_options, providers=["CPUExecutionProvider"], disabled_optimizers=["MatMulAddFusion"]
+            )
             model = sess_options.optimized_model_filepath
             del session
             logger.info("Graph optimization done.")
