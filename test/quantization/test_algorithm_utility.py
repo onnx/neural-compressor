@@ -1,10 +1,10 @@
 """Tests for algorithm utility components."""
 
 import os
-import unittest
 
 import numpy as np
 import onnx
+import pytest
 
 from onnx_neural_compressor import onnx_model
 from onnx_neural_compressor.algorithms import utility as quant_utils
@@ -19,7 +19,7 @@ def find_onnx_file(folder_path):
     return None
 
 
-class TestUtilityFunctions(unittest.TestCase):
+class TestUtilityFunctions:
     def test_is_B_transposed(self):
         node = onnx.helper.make_node(
             "Gemm",
@@ -30,7 +30,7 @@ class TestUtilityFunctions(unittest.TestCase):
             transA=1,
             transB=1,
         )
-        self.assertTrue(quant_utils.is_B_transposed(node))
+        assert quant_utils.is_B_transposed(node)
 
         node = onnx.helper.make_node(
             "Gemm",
@@ -39,11 +39,11 @@ class TestUtilityFunctions(unittest.TestCase):
             alpha=0.25,
             beta=0.35,
         )
-        self.assertFalse(quant_utils.is_B_transposed(node))
+        assert not quant_utils.is_B_transposed(node)
 
     def test_make_woq_dq_node(self):
         node = onnx.helper.make_node("MatMul", ["input", "weight"], "output", name="Matmul")
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             quant_utils.make_weight_only_dequant_node(
                 node=node,
                 weight_shape=(32, 32),
@@ -69,7 +69,7 @@ class TestUtilityFunctions(unittest.TestCase):
             zero_point=np.zeros(8, dtype=np.int8),
         )
 
-        self.assertEqual(initializers[0].raw_data, bytes([0x78, 0xD1, 0xF9, 0xC2]))
+        assert initializers[0].raw_data == bytes([120, 209, 249, 194])
 
     def test_matmul_nbits_packs_zero_points_per_output_channel(self):
         node = onnx.helper.make_node("MatMul", ["input", "weight"], ["output"], name="Matmul")
@@ -85,8 +85,8 @@ class TestUtilityFunctions(unittest.TestCase):
         )
         zero_point = next(initializer for initializer in initializers if initializer.name.endswith("_zp"))
 
-        self.assertEqual(tuple(zero_point.dims), (8, 1))
-        self.assertEqual(zero_point.raw_data, bytes([0x80 + value for value in range(8)]))
+        assert tuple(zero_point.dims) == (8, 1)
+        assert zero_point.raw_data == bytes([128 + value for value in range(8)])
 
     def test_split_shared_bias(self):
         input = onnx.helper.make_tensor_value_info("input", onnx.TensorProto.FLOAT, [1, 3, 15, 15])
@@ -106,16 +106,12 @@ class TestUtilityFunctions(unittest.TestCase):
 
         update_model = quant_utils.split_shared_bias(onnx_model.ONNXModel(model))
         split = any(["_nc_split_" in i.name for i in update_model.initializer()])
-        self.assertTrue(split)
+        assert split
 
     def test_get_qmin_qmax_for_qType(self):
-        with self.assertRaises(ValueError):
+        with pytest.raises(ValueError):
             quant_utils.get_qmin_qmax_for_qType(onnx.TensorProto.INT64)
 
         qmin, qmax = quant_utils.get_qmin_qmax_for_qType(onnx.TensorProto.INT8, reduce_range=True)
-        self.assertEqual(qmin, -64)
-        self.assertEqual(qmax, 64)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert qmin == -64
+        assert qmax == 64

@@ -15,7 +15,6 @@
 import glob
 import os
 import shutil
-import unittest
 
 import numpy as np
 import onnx
@@ -54,19 +53,19 @@ class DataReader(data_reader.CalibrationDataReader):
         self.enum_data = None
 
 
-class TestONNXRTSmoothQuant(unittest.TestCase):
+class TestONNXRTSmoothQuant:
     @classmethod
-    def setUpClass(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
         )
-        self.gptj = glob.glob(os.path.join("./gptj", "*.onnx"))[0]
-        self.data_reader = DataReader(self.gptj)
-        self.quant_gptj = os.path.join("./gptj", "quant_model.onnx")
+        cls.gptj = glob.glob(os.path.join("./gptj", "*.onnx"))[0]
+        cls.data_reader = DataReader(cls.gptj)
+        cls.quant_gptj = os.path.join("./gptj", "quant_model.onnx")
 
     @classmethod
-    def tearDownClass(self):
+    def teardown_class(cls):
         shutil.rmtree("./gptj", ignore_errors=True)
         os.remove("Optimized_model.onnx")
 
@@ -74,32 +73,32 @@ class TestONNXRTSmoothQuant(unittest.TestCase):
         model = onnx.load(self.gptj)
         sq_config = config.SmoothQuantConfig()
         model_info = sq_config.get_model_info(model=model)
-        self.assertEqual(len(model_info), len(model.graph.node))
+        assert len(model_info) == len(model.graph.node)
 
     def test_sq_from_class_beginner(self):
         self.data_reader.rewind()
         sq_config = config.get_default_sq_config()
         model = algos.smooth_quant_entry(self.gptj, sq_config, self.data_reader)
         num_muls = len([i for i in model.graph.node if i.name.endswith("_smooth_mul") and i.op_type == "Mul"])
-        self.assertEqual(num_muls, 30)
+        assert num_muls == 30
         model = onnx_model.ONNXModel(model)
-        self.assertTrue(model.is_smoothquant_model())
+        assert model.is_smoothquant_model()
 
     def test_sq_auto_tune_from_class_beginner(self):
         self.data_reader.rewind()
         sq_config = config.SmoothQuantConfig(alpha="auto", scales_per_op=False)
         model = algos.smooth_quant_entry(self.gptj, sq_config, self.data_reader)
         num_muls = len([i for i in model.graph.node if i.name.endswith("_smooth_mul") and i.op_type == "Mul"])
-        self.assertEqual(num_muls, 15)
+        assert num_muls == 15
 
     def test_sq_ort_param_class_beginner(self):
         self.data_reader.rewind()
         sq_config = config.SmoothQuantConfig(weight_type=QuantType.QUInt8, activation_type=QuantType.QUInt8)
         model = algos.smooth_quant_entry(self.gptj, sq_config, self.data_reader)
         num_muls = len([i for i in model.graph.node if i.name.endswith("_smooth_mul") and i.op_type == "Mul"])
-        self.assertTrue(2 in [i.data_type for i in model.graph.initializer])
-        self.assertTrue(3 not in [i.data_type for i in model.graph.initializer])
-        self.assertEqual(num_muls, 30)
+        assert 2 in [i.data_type for i in model.graph.initializer]
+        assert 3 not in [i.data_type for i in model.graph.initializer]
+        assert num_muls == 30
 
     def test_sq_with_ort_like_api(self):
         self.data_reader.rewind()
@@ -112,9 +111,9 @@ class TestONNXRTSmoothQuant(unittest.TestCase):
         quantize(self.gptj, self.quant_gptj, sq_config)
         model = onnx.load(self.quant_gptj)
         num_muls = len([i for i in model.graph.node if i.name.endswith("_smooth_mul") and i.op_type == "Mul"])
-        self.assertTrue(2 in [i.data_type for i in model.graph.initializer])
-        self.assertTrue(3 not in [i.data_type for i in model.graph.initializer])
-        self.assertEqual(num_muls, 30)
+        assert 2 in [i.data_type for i in model.graph.initializer]
+        assert 3 not in [i.data_type for i in model.graph.initializer]
+        assert num_muls == 30
 
     def test_smooth_quant_args(self):
         self.data_reader.rewind()
@@ -123,7 +122,7 @@ class TestONNXRTSmoothQuant(unittest.TestCase):
         )
         model = algos.smooth_quant_entry(self.gptj, sq_config, self.data_reader)
         num_muls = len([i for i in model.graph.node if i.name.endswith("_smooth_mul") and i.op_type == "Mul"])
-        self.assertEqual(num_muls, 30)
+        assert num_muls == 30
 
         self.data_reader.rewind()
         sq_config = config.SmoothQuantConfig(
@@ -131,7 +130,7 @@ class TestONNXRTSmoothQuant(unittest.TestCase):
         )
         model = algos.smooth_quant_entry(self.gptj, sq_config, self.data_reader)
         num_muls = len([i for i in model.graph.node if i.name.endswith("_smooth_mul") and i.op_type == "Mul"])
-        self.assertEqual(num_muls, 15)
+        assert num_muls == 15
 
         sess_options = ort.SessionOptions()
         sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
@@ -143,7 +142,7 @@ class TestONNXRTSmoothQuant(unittest.TestCase):
         )
         model = algos.smooth_quant_entry("Optimized_model.onnx", sq_config, self.data_reader)
         num_muls = len([i for i in model.graph.node if i.name.endswith("_smooth_mul") and i.op_type == "Mul"])
-        self.assertEqual(num_muls, 10)
+        assert num_muls == 10
 
         self.data_reader.rewind()
         sq_config = config.SmoothQuantConfig(
@@ -151,8 +150,4 @@ class TestONNXRTSmoothQuant(unittest.TestCase):
         )
         model = algos.smooth_quant_entry("Optimized_model.onnx", sq_config, self.data_reader)
         num_muls = len([i for i in model.graph.node if i.name.endswith("_smooth_mul") and i.op_type == "Mul"])
-        self.assertEqual(num_muls, 15)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert num_muls == 15

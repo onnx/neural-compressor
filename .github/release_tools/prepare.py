@@ -1,7 +1,7 @@
 # Copyright (c) ONNX Neural Compressor Project Contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Prepare an explicit preview or release version, without consulting Git tags."""
+"""Prepare a preview or a release version matching its publication tag."""
 
 import argparse
 import datetime
@@ -19,11 +19,11 @@ def prepare_version(version, mode, publish, event, repository, ref, today):
     if mode not in ("preview", "release") or publish not in ("none", "testpypi", "pypi"):
         raise ValueError("Invalid build mode or publication target")
     if publish != "none":
-        expected_ref = "refs/heads/rel-" + ".".join(match.group(1, 2, 3))
+        expected_ref = "refs/tags/v" + version
         if mode != "release" or event != "workflow_dispatch":
             raise ValueError("Publishing requires a manually dispatched release build")
         if repository != "onnx/neural-compressor" or ref != expected_ref:
-            raise ValueError(f"Publishing requires onnx/neural-compressor on {expected_ref}")
+            raise ValueError(f"Publishing requires onnx/neural-compressor at tag {expected_ref}")
     if mode == "preview":
         return f"{version}.dev{today:%Y%m%d}"
     return version

@@ -1,9 +1,9 @@
 import os
 import shutil
-import unittest
 
 import numpy as np
 import onnx
+import pytest
 
 from onnx_neural_compressor import data_reader
 from onnx_neural_compressor.algorithms.post_training_quant import calibrate, calibrator
@@ -82,23 +82,23 @@ def create_cv_session():
     return model, dataloader
 
 
-class TestCalibrate(unittest.TestCase):
+class TestCalibrate:
     work_space = "./onnxrt_calib_test"
 
     @classmethod
-    def setUpClass(cls):
+    def setup_class(cls):
         os.makedirs(cls.work_space)
         cls.cv_session = create_cv_session()
 
     @classmethod
-    def tearDownClass(cls):
+    def teardown_class(cls):
         shutil.rmtree(cls.work_space, ignore_errors=True)
 
     def test_dump_calibration(self):
         model, dataloader = self.cv_session
         augment = calibrate.ONNXRTAugment(model, dataloader, ["Conv", "Relu"], iterations=[0])
         calib_params = augment.dump_calibration({})
-        self.assertTrue("A" in calib_params and "B" in calib_params and "D" in calib_params and "C" in calib_params)
+        assert "A" in calib_params and "B" in calib_params and "D" in calib_params and "C" in calib_params
 
     def test_augment_graph(self):
         """TEST_CONFIG_1."""
@@ -133,13 +133,13 @@ class TestCalibrate(unittest.TestCase):
         added_node_names = ["Conv", "Clip", "MatMul"]
         added_outputs = ["A", "B", "C", "D", "E", "F"]
         # Original 3 nodes (exclude graph input/output)
-        self.assertEqual(len(augmented_model_node_names), 3)
+        assert len(augmented_model_node_names) == 3
         # Original 1 graph output + 5 intermediate outputs
-        self.assertEqual(len(augmented_model_outputs), 6)
+        assert len(augmented_model_outputs) == 6
         for name in added_node_names:
-            self.assertTrue(name in augmented_model_node_names)
+            assert name in augmented_model_node_names
         for output in added_outputs:
-            self.assertTrue(output in augmented_model_outputs)
+            assert output in augmented_model_outputs
 
         print("Finished TEST_CONFIG_1")
         """TEST_CONFIG_2."""
@@ -176,13 +176,13 @@ class TestCalibrate(unittest.TestCase):
         added_node_names = ["Conv", "Conv"]
         added_outputs = ["I", "J", "H", "G", "K"]
         # Original 2 nodes
-        self.assertEqual(len(augmented_model_node_names), 2)
+        assert len(augmented_model_node_names) == 2
         # Original 1 graph output + 4 intermediate outputs
-        self.assertEqual(len(augmented_model_outputs), 5)
+        assert len(augmented_model_outputs) == 5
         for name in added_node_names:
-            self.assertTrue(name in augmented_model_node_names)
+            assert name in augmented_model_node_names
         for output in added_outputs:
-            self.assertTrue(output in augmented_model_outputs)
+            assert output in augmented_model_outputs
 
         print("Finished TEST_CONFIG_2")
         """TEST_CONFIG_3."""
@@ -218,13 +218,13 @@ class TestCalibrate(unittest.TestCase):
         added_node_names = ["Relu", "Conv", "Clip", "MatMul"]
         added_outputs = ["P", "M", "N", "O", "Q"]
         # Original 4 nodes
-        self.assertEqual(len(augmented_model_node_names), 4)
+        assert len(augmented_model_node_names) == 4
         # Original 1 graph output + 4 intermediate outputs
-        self.assertEqual(len(augmented_model_outputs), 5)
+        assert len(augmented_model_outputs) == 5
         for name in added_node_names:
-            self.assertTrue(name in augmented_model_node_names)
+            assert name in augmented_model_node_names
         for output in added_outputs:
-            self.assertTrue(output in augmented_model_outputs)
+            assert output in augmented_model_outputs
 
         print("Finished TEST_CONFIG_3")
         """TEST_CONFIG_4."""
@@ -258,13 +258,13 @@ class TestCalibrate(unittest.TestCase):
         added_node_names = ["Attention", "MatMul"]
         added_outputs = ["R", "Attention_mask", "S", "T", "Attention_bias", "Attention_weight"]
         # Original 2 nodes
-        self.assertEqual(len(augmented_model_node_names), 2)
+        assert len(augmented_model_node_names) == 2
         # Original 1 graph output + 5 intermediate outputs
-        self.assertEqual(len(augmented_model_outputs), 6)
+        assert len(augmented_model_outputs) == 6
         for name in added_node_names:
-            self.assertTrue(name in augmented_model_node_names)
+            assert name in augmented_model_node_names
         for output in added_outputs:
-            self.assertTrue(output in augmented_model_outputs)
+            assert output in augmented_model_outputs
 
         print("Finished TEST_CONFIG_4")
 
@@ -354,12 +354,12 @@ class TestCalibrate(unittest.TestCase):
         augmented_model_outputs = [output.name for output in augmented_model.graph.output]
         added_node_names = ["attention_quant", "attn_output_QuantizeLinear", "input_quantized_DequantizeLinear"]
         added_outputs = ["attn_output_quantized", "input_quantized_output", "attn_output"]
-        self.assertEqual(len(augmented_model_node_names), 3)
-        self.assertEqual(len(augmented_model_outputs), 3)
+        assert len(augmented_model_node_names) == 3
+        assert len(augmented_model_outputs) == 3
         for name in added_node_names:
-            self.assertTrue(name in augmented_model_node_names)
+            assert name in augmented_model_node_names
         for output in added_outputs:
-            self.assertTrue(output in augmented_model_outputs)
+            assert output in augmented_model_outputs
 
         print("Finished TEST_CONFIG_5")
 
@@ -444,12 +444,12 @@ class TestCalibrate(unittest.TestCase):
             "A_quantized_DequantizeLinear",
         ]
         added_outputs = ["D", "D_quantized_output", "A_quantized_output"]
-        self.assertEqual(len(augmented_model_node_names), 5)
-        self.assertEqual(len(augmented_model_outputs), 3)
+        assert len(augmented_model_node_names) == 5
+        assert len(augmented_model_outputs) == 3
         for name in added_node_names:
-            self.assertTrue(name in augmented_model_node_names)
+            assert name in augmented_model_node_names
         for output in added_outputs:
-            self.assertTrue(output in augmented_model_outputs)
+            assert output in augmented_model_outputs
 
     def test_quant_param_calculation(self):
         """TEST_CONFIG_6."""
@@ -507,12 +507,12 @@ class TestCalibrate(unittest.TestCase):
         dict_for_quantization = augment._map_calibration(node_output_names, output_dicts_list)
         # check the size of the quantization dictionary
 
-        self.assertEqual(len(quantization_params_dict), 12)
+        assert len(quantization_params_dict) == 12
 
         # check the computation of zp and scale
         for key, value in quantization_params_dict.items():
-            self.assertTrue(value is not None)
-            self.assertTrue(len(value) == 2)
+            assert value is not None
+            assert len(value) == 2
 
             thresholds = dict_for_quantization[key]
             rmin = min(thresholds[0], 0)
@@ -526,21 +526,21 @@ class TestCalibrate(unittest.TestCase):
             zp_actual = value[0]
             scale_actual = value[1]
 
-            self.assertAlmostEqual(zp_expected, zp_actual)
-            self.assertAlmostEqual(scale_expected, scale_actual)
+            assert zp_actual == pytest.approx(zp_expected)
+            assert scale_actual == pytest.approx(scale_expected)
 
         print("Finished" + " test calculation of quantization params.")
 
     def test_calibrator(self):
         histogram = calibrator.HistogramCollector(num_bins=128)
         histogram.collect_data(np.zeros(128, dtype=np.float32))
-        self.assertEqual(histogram.histogram[0].sum(), 128)
-        self.assertTrue(np.all(np.diff(histogram.histogram[1]) > 0))
+        assert histogram.histogram[0].sum() == 128
+        assert np.all(np.diff(histogram.histogram[1]) > 0)
 
         histogram = calibrator.HistogramCollector(num_bins=128)
         histogram.collect_data(np.full(128, 1e-5, dtype=np.float16))
-        self.assertEqual(histogram.histogram[0].sum(), 128)
-        self.assertTrue(np.all(np.diff(histogram.histogram[1]) > 0))
+        assert histogram.histogram[0].sum() == 128
+        assert np.all(np.diff(histogram.histogram[1]) > 0)
 
         regular_data = [np.arange(15).reshape(3, 5).astype("float32"), np.arange(15).reshape(3, 5).astype("float32")]
         irregular_data = [np.arange(10).reshape(2, 5).astype("float32"), np.arange(5).reshape(1, 5).astype("float32")]
@@ -548,48 +548,44 @@ class TestCalibrate(unittest.TestCase):
         calib = calibrator.CALIBRATOR["MinMax"]()
         calib.collect(irregular_data)
         res = calib.calib_range
-        self.assertEqual(res[0], np.array(0.0).astype(np.float32))
-        self.assertEqual(res[1], np.array(9.0).astype(np.float32))
+        assert res[0] == np.array(0.0).astype(np.float32)
+        assert res[1] == np.array(9.0).astype(np.float32)
         calib.collect(regular_data)
         res = calib.calib_range
-        self.assertEqual(res[0], np.array(0.0).astype(np.float32))
-        self.assertEqual(res[1], np.array(14.0).astype(np.float32))
+        assert res[0] == np.array(0.0).astype(np.float32)
+        assert res[1] == np.array(14.0).astype(np.float32)
         calib.clear()
         res = calib.calib_range
-        self.assertIsNone(res[0])
-        self.assertIsNone(res[1])
+        assert res[0] is None
+        assert res[1] is None
         del calib
 
         calib = calibrator.CALIBRATOR["Entropy"]()
         calib.collect(irregular_data)
         res = calib.calib_range
-        self.assertEqual(res[0], np.array(0.0).astype(np.float32))
-        self.assertEqual(res[1], np.array(9.0).astype(np.float32))
+        assert res[0] == np.array(0.0).astype(np.float32)
+        assert res[1] == np.array(9.0).astype(np.float32)
         calib.collect(regular_data)
         res = calib.calib_range
-        self.assertEqual(res[0], np.array(0.0).astype(np.float32))
-        self.assertEqual(res[1], np.array(9.140625).astype(np.float32))
+        assert res[0] == np.array(0.0).astype(np.float32)
+        assert res[1] == np.array(9.140625).astype(np.float32)
         calib.clear()
         res = calib.calib_range
-        self.assertIsNone(res[0])
-        self.assertIsNone(res[1])
+        assert res[0] is None
+        assert res[1] is None
         del calib
 
         calib = calibrator.CALIBRATOR["Percentile"]()
         calib.collect(irregular_data)
         res = calib.calib_range
-        self.assertEqual(res[0], np.array(0.0).astype(np.float32))
-        self.assertEqual(res[1], np.array(8.991211).astype(np.float32))
+        assert res[0] == np.array(0.0).astype(np.float32)
+        assert res[1] == np.array(8.991211).astype(np.float32)
         calib.collect(regular_data)
         res = calib.calib_range
-        self.assertEqual(res[0], np.array(0.0).astype(np.float32))
-        self.assertEqual(res[1], np.array(13.9921875).astype(np.float32))
+        assert res[0] == np.array(0.0).astype(np.float32)
+        assert res[1] == np.array(13.9921875).astype(np.float32)
         calib.clear()
         res = calib.calib_range
-        self.assertIsNone(res[0])
-        self.assertIsNone(res[1])
+        assert res[0] is None
+        assert res[1] is None
         del calib
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,7 +1,6 @@
 import json
 import os
 import shutil
-import unittest
 
 import numpy as np
 import onnx
@@ -43,33 +42,33 @@ def build_simple_onnx_model():
     return model
 
 
-class TestQuantizationConfig(unittest.TestCase):
+class TestQuantizationConfig:
     @classmethod
-    def setUpClass(self):
+    def setup_class(cls):
         main_export(
             "hf-internal-testing/tiny-random-gptj",
             output="gptj",
         )
-        self.gptj = find_onnx_file("./gptj")
+        cls.gptj = find_onnx_file("./gptj")
 
         simple_onnx_model = build_simple_onnx_model()
         onnx.save(simple_onnx_model, "simple_onnx_model.onnx")
-        self.simple_onnx_model = "simple_onnx_model.onnx"
+        cls.simple_onnx_model = "simple_onnx_model.onnx"
 
         data = {"weight_bits": 4, "weight_group_size": 128}
-        self.json_filename = "rtn_config.json"
-        with open(self.json_filename, "w") as file:
+        cls.json_filename = "rtn_config.json"
+        with open(cls.json_filename, "w") as file:
             json.dump(data, file)
 
     @classmethod
-    def tearDownClass(self):
+    def teardown_class(cls):
         shutil.rmtree("gptj", ignore_errors=True)
         os.remove("simple_onnx_model.onnx")
         os.remove("rtn_config.json")
 
-    def setUp(self):
+    def setup_method(self, _method):
         # print the test name
-        logger.info(f"Running TestQuantizationConfig test: {self.id()}")
+        logger.info(f"Running TestQuantizationConfig test: {_method.__name__}")
 
     def _check_node_is_quantized(self, model, node_name):
         for node in model.graph.node:
@@ -99,19 +98,19 @@ class TestQuantizationConfig(unittest.TestCase):
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
                 if idx == 0:
-                    self.assertTrue(configs_mapping["Matmul"]["per_channel"])
+                    assert configs_mapping["Matmul"]["per_channel"]
                 elif idx == 1:
-                    self.assertFalse(configs_mapping["Matmul"]["per_channel"])
+                    assert not configs_mapping["Matmul"]["per_channel"]
                 if 3 < idx < 8:
-                    self.assertTrue("LSTM" not in quant_config.op_types_to_quantize)
+                    assert "LSTM" not in quant_config.op_types_to_quantize
                 elif 7 < idx < 12:
-                    self.assertTrue("Conv" not in quant_config.op_types_to_quantize)
+                    assert "Conv" not in quant_config.op_types_to_quantize
                 elif 11 < idx < 16:
-                    self.assertTrue("Attention" not in quant_config.op_types_to_quantize)
+                    assert "Attention" not in quant_config.op_types_to_quantize
                 elif 15 < idx < 20:
-                    self.assertTrue("MatMul" not in quant_config.op_types_to_quantize)
-                self.assertLess(idx, 20)
-                self.assertTrue("add" not in configs_mapping and "add2" not in configs_mapping)
+                    assert "MatMul" not in quant_config.op_types_to_quantize
+                assert idx < 20
+                assert "add" not in configs_mapping and "add2" not in configs_mapping
 
         for execution_provider in ["DmlExecutionProvider", "TensorrtExecutionProvider"]:
             tuning_config = tuning.TuningConfig(
@@ -122,11 +121,11 @@ class TestQuantizationConfig(unittest.TestCase):
             config_loader = tuning.ConfigLoader(config_set=tuning_config.config_set, sampler=tuning_config.sampler)
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
-                self.assertTrue("add" not in configs_mapping)
-                self.assertTrue("add2" not in configs_mapping)
-                self.assertTrue("Matmul" not in configs_mapping)
+                assert "add" not in configs_mapping
+                assert "add2" not in configs_mapping
+                assert "Matmul" not in configs_mapping
 
-            self.assertEqual(len(config_loader.config_set), 20)
+            assert len(config_loader.config_set) == 20
 
     def test_dynamic_custom_quant_config(self):
         for execution_provider in ["CPUExecutionProvider", "CUDAExecutionProvider", "DnnlExecutionProvider"]:
@@ -140,11 +139,11 @@ class TestQuantizationConfig(unittest.TestCase):
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
                 if idx == 0:
-                    self.assertTrue(configs_mapping["Matmul"]["per_channel"])
+                    assert configs_mapping["Matmul"]["per_channel"]
                 elif idx == 1:
-                    self.assertFalse(configs_mapping["Matmul"]["per_channel"])
-                self.assertLess(idx, 2)
-                self.assertTrue("add" not in configs_mapping and "add2" not in configs_mapping)
+                    assert not configs_mapping["Matmul"]["per_channel"]
+                assert idx < 2
+                assert "add" not in configs_mapping and "add2" not in configs_mapping
 
         for execution_provider in ["DmlExecutionProvider", "TensorrtExecutionProvider"]:
             tuning_config = tuning.TuningConfig(
@@ -156,12 +155,12 @@ class TestQuantizationConfig(unittest.TestCase):
             config_loader = tuning.ConfigLoader(config_set=tuning_config.config_set, sampler=tuning_config.sampler)
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
-                self.assertTrue("add" not in configs_mapping)
-                self.assertTrue("add2" not in configs_mapping)
-                self.assertTrue("Matmul" not in configs_mapping)
-                self.assertLess(idx, 4)
+                assert "add" not in configs_mapping
+                assert "add2" not in configs_mapping
+                assert "Matmul" not in configs_mapping
+                assert idx < 4
 
-            self.assertEqual(len(config_loader.config_set), 2)
+            assert len(config_loader.config_set) == 2
 
     def test_static_quant_config(self):
         for execution_provider in ["CPUExecutionProvider", "CUDAExecutionProvider", "DnnlExecutionProvider"]:
@@ -174,16 +173,16 @@ class TestQuantizationConfig(unittest.TestCase):
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
                 if idx in [0, 4]:
-                    self.assertTrue(configs_mapping["Matmul"]["per_channel"])
+                    assert configs_mapping["Matmul"]["per_channel"]
                 elif idx in [1, 5]:
-                    self.assertFalse(configs_mapping["Matmul"]["per_channel"])
+                    assert not configs_mapping["Matmul"]["per_channel"]
                 if idx < 4:
-                    self.assertEqual(configs_mapping["add"]["calibrate_method"], "MinMax")
+                    assert configs_mapping["add"]["calibrate_method"] == "MinMax"
                 else:
-                    self.assertFalse("add" in configs_mapping)
+                    assert "add" not in configs_mapping
                 if idx in [0, 1]:
-                    self.assertEqual(configs_mapping["Matmul"]["calibrate_method"], "MinMax")
-                self.assertLess(idx, 16)
+                    assert configs_mapping["Matmul"]["calibrate_method"] == "MinMax"
+                assert idx < 16
 
         for execution_provider in ["TensorrtExecutionProvider"]:
             tuning_config = tuning.TuningConfig(
@@ -195,11 +194,11 @@ class TestQuantizationConfig(unittest.TestCase):
             config_loader = tuning.ConfigLoader(config_set=tuning_config.config_set, sampler=tuning_config.sampler)
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
-                self.assertTrue("add" not in configs_mapping)
-                self.assertTrue("add2" not in configs_mapping)
-                self.assertTrue("Matmul" not in configs_mapping)
+                assert "add" not in configs_mapping
+                assert "add2" not in configs_mapping
+                assert "Matmul" not in configs_mapping
 
-            self.assertEqual(len(config_loader.config_set), 16)
+            assert len(config_loader.config_set) == 16
 
         for execution_provider in ["DmlExecutionProvider"]:
             tuning_config = tuning.TuningConfig(
@@ -211,11 +210,11 @@ class TestQuantizationConfig(unittest.TestCase):
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
                 if "Matmul" in configs_mapping:
-                    self.assertFalse(configs_mapping["Matmul"]["per_channel"])
-                    self.assertEqual(configs_mapping["Matmul"]["calibrate_method"], "MinMax")
+                    assert not configs_mapping["Matmul"]["per_channel"]
+                    assert configs_mapping["Matmul"]["calibrate_method"] == "MinMax"
                 if "add" in configs_mapping:
-                    self.assertEqual(configs_mapping["add"]["calibrate_method"], "MinMax")
-                self.assertLess(idx, 16)
+                    assert configs_mapping["add"]["calibrate_method"] == "MinMax"
+                assert idx < 16
 
         for execution_provider in ["TensorrtExecutionProvider"]:
             tuning_config = tuning.TuningConfig(
@@ -228,18 +227,18 @@ class TestQuantizationConfig(unittest.TestCase):
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
                 if idx in [0, 4]:
-                    self.assertTrue(configs_mapping["Matmul"]["per_channel"])
+                    assert configs_mapping["Matmul"]["per_channel"]
                 elif idx in [1, 5]:
-                    self.assertFalse(configs_mapping["Matmul"]["per_channel"])
+                    assert not configs_mapping["Matmul"]["per_channel"]
                 if "add" in configs_mapping:
-                    self.assertEqual(configs_mapping["add"]["calibrate_method"], "MinMax")
-                    self.assertEqual(configs_mapping["add"]["calibrate_method"], "MinMax")
-                    self.assertTrue(configs_mapping["add"]["weight_sym"])
-                    self.assertTrue(configs_mapping["add"]["activation_sym"])
+                    assert configs_mapping["add"]["calibrate_method"] == "MinMax"
+                    assert configs_mapping["add"]["calibrate_method"] == "MinMax"
+                    assert configs_mapping["add"]["weight_sym"]
+                    assert configs_mapping["add"]["activation_sym"]
                 if "Matmul" in configs_mapping:
-                    self.assertTrue(configs_mapping["Matmul"]["weight_sym"])
-                    self.assertTrue(configs_mapping["Matmul"]["activation_sym"])
-                self.assertLess(idx, 16)
+                    assert configs_mapping["Matmul"]["weight_sym"]
+                    assert configs_mapping["Matmul"]["activation_sym"]
+                assert idx < 16
 
     def test_static_custom_quant_config(self):
         for execution_provider in ["CPUExecutionProvider", "CUDAExecutionProvider", "DnnlExecutionProvider"]:
@@ -253,12 +252,12 @@ class TestQuantizationConfig(unittest.TestCase):
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
                 if idx == 0:
-                    self.assertTrue(configs_mapping["Matmul"]["per_channel"])
+                    assert configs_mapping["Matmul"]["per_channel"]
                 elif idx == 1:
-                    self.assertFalse(configs_mapping["Matmul"]["per_channel"])
-                self.assertEqual(configs_mapping["add"]["calibrate_method"], "MinMax")
+                    assert not configs_mapping["Matmul"]["per_channel"]
+                assert configs_mapping["add"]["calibrate_method"] == "MinMax"
 
-                self.assertLess(idx, 2)
+                assert idx < 2
 
         for execution_provider in ["TensorrtExecutionProvider"]:
             tuning_config = tuning.TuningConfig(
@@ -270,12 +269,12 @@ class TestQuantizationConfig(unittest.TestCase):
             config_loader = tuning.ConfigLoader(config_set=tuning_config.config_set, sampler=tuning_config.sampler)
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
-                self.assertTrue("add" not in configs_mapping)
-                self.assertTrue("add2" not in configs_mapping)
-                self.assertTrue("Matmul" not in configs_mapping)
+                assert "add" not in configs_mapping
+                assert "add2" not in configs_mapping
+                assert "Matmul" not in configs_mapping
 
             # only 1 config without op level quant config
-            self.assertEqual(len(config_loader.config_set), 2)
+            assert len(config_loader.config_set) == 2
 
         for execution_provider in ["DmlExecutionProvider"]:
             tuning_config = tuning.TuningConfig(
@@ -287,9 +286,9 @@ class TestQuantizationConfig(unittest.TestCase):
             config_loader = tuning.ConfigLoader(config_set=tuning_config.config_set, sampler=tuning_config.sampler)
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
-                self.assertFalse(configs_mapping["Matmul"]["per_channel"])
-                self.assertEqual(configs_mapping["add"]["calibrate_method"], "MinMax")
-                self.assertLess(idx, 4)
+                assert not configs_mapping["Matmul"]["per_channel"]
+                assert configs_mapping["add"]["calibrate_method"] == "MinMax"
+                assert idx < 4
 
         for execution_provider in ["TensorrtExecutionProvider"]:
             tuning_config = tuning.TuningConfig(
@@ -303,15 +302,15 @@ class TestQuantizationConfig(unittest.TestCase):
             for idx, quant_config in enumerate(config_loader):
                 configs_mapping = quant_config.to_config_mapping(model=self.simple_onnx_model)
                 if idx == 0:
-                    self.assertTrue(configs_mapping["Matmul"]["per_channel"])
+                    assert configs_mapping["Matmul"]["per_channel"]
                 elif idx == 1:
-                    self.assertFalse(configs_mapping["Matmul"]["per_channel"])
-                self.assertEqual(configs_mapping["add"]["calibrate_method"], "MinMax")
-                self.assertTrue(configs_mapping["add"]["weight_sym"])
-                self.assertTrue(configs_mapping["add"]["activation_sym"])
-                self.assertTrue(configs_mapping["Matmul"]["weight_sym"])
-                self.assertTrue(configs_mapping["Matmul"]["activation_sym"])
-                self.assertLess(idx, 2)
+                    assert not configs_mapping["Matmul"]["per_channel"]
+                assert configs_mapping["add"]["calibrate_method"] == "MinMax"
+                assert configs_mapping["add"]["weight_sym"]
+                assert configs_mapping["add"]["activation_sym"]
+                assert configs_mapping["Matmul"]["weight_sym"]
+                assert configs_mapping["Matmul"]["activation_sym"]
+                assert idx < 2
 
     def test_config_white_lst(self):
 
@@ -325,8 +324,8 @@ class TestQuantizationConfig(unittest.TestCase):
         logger.info(quant_config)
         configs_mapping = quant_config.to_config_mapping(model=fp32_model)
         logger.info(configs_mapping)
-        self.assertTrue(configs_mapping["/h.4/mlp/fc_out/MatMul"]["weight_bits"] == 8)
-        self.assertTrue(configs_mapping["/h.4/mlp/fc_in/MatMul"]["weight_bits"] == 4)
+        assert configs_mapping["/h.4/mlp/fc_out/MatMul"]["weight_bits"] == 8
+        assert configs_mapping["/h.4/mlp/fc_in/MatMul"]["weight_bits"] == 4
 
     def test_config_from_dict(self):
         quant_config = {
@@ -345,15 +344,15 @@ class TestQuantizationConfig(unittest.TestCase):
             }
         }
         rtn_cfg = config.RTNConfig.from_dict(quant_config["rtn"])
-        self.assertIsNotNone(rtn_cfg.local_config)
+        assert rtn_cfg.local_config is not None
 
     def test_config_to_dict(self):
         quant_config = config.RTNConfig(weight_bits=4)
         fc_out_config = config.RTNConfig(weight_bits=8)
         quant_config.set_local("/h.4/mlp/fc_out/MatMul", fc_out_config)
         config_dict = quant_config.to_dict()
-        self.assertIn("global", config_dict)
-        self.assertIn("local", config_dict)
+        assert "global" in config_dict
+        assert "local" in config_dict
 
     def test_same_type_configs_addition(self):
         quant_config1 = {
@@ -384,8 +383,8 @@ class TestQuantizationConfig(unittest.TestCase):
         q3_dict = q_config3.to_dict()
         for op_name, op_config in quant_config2["rtn"]["local"].items():
             for attr, val in op_config.items():
-                self.assertEqual(q3_dict["local"][op_name][attr], val)
-        self.assertNotEqual(q3_dict["global"]["weight_bits"], quant_config2["rtn"]["global"]["weight_bits"])
+                assert q3_dict["local"][op_name][attr] == val
+        assert q3_dict["global"]["weight_bits"] != quant_config2["rtn"]["global"]["weight_bits"]
 
     def test_config_mapping(self):
         quant_config = config.RTNConfig(weight_bits=4)
@@ -398,17 +397,17 @@ class TestQuantizationConfig(unittest.TestCase):
         logger.info(quant_config)
         configs_mapping = quant_config.to_config_mapping(model=fp32_model)
         logger.info(configs_mapping)
-        self.assertTrue(configs_mapping["/h.4/mlp/fc_out/MatMul"]["weight_bits"] == 8)
-        self.assertTrue(configs_mapping["/h.4/mlp/fc_in/MatMul"]["weight_bits"] == 4)
+        assert configs_mapping["/h.4/mlp/fc_out/MatMul"]["weight_bits"] == 8
+        assert configs_mapping["/h.4/mlp/fc_in/MatMul"]["weight_bits"] == 4
         # test regular matching
         fc_config = config.RTNConfig(weight_bits=3)
         quant_config.set_local("/h.[1-4]/mlp/fc_out/MatMul", fc_config)
         configs_mapping = quant_config.to_config_mapping(model=fp32_model)
         logger.info(configs_mapping)
-        self.assertTrue(configs_mapping["/h.4/mlp/fc_out/MatMul"]["weight_bits"] == 3)
-        self.assertTrue(configs_mapping["/h.3/mlp/fc_out/MatMul"]["weight_bits"] == 3)
-        self.assertTrue(configs_mapping["/h.2/mlp/fc_out/MatMul"]["weight_bits"] == 3)
-        self.assertTrue(configs_mapping["/h.1/mlp/fc_out/MatMul"]["weight_bits"] == 3)
+        assert configs_mapping["/h.4/mlp/fc_out/MatMul"]["weight_bits"] == 3
+        assert configs_mapping["/h.3/mlp/fc_out/MatMul"]["weight_bits"] == 3
+        assert configs_mapping["/h.2/mlp/fc_out/MatMul"]["weight_bits"] == 3
+        assert configs_mapping["/h.1/mlp/fc_out/MatMul"]["weight_bits"] == 3
 
     def test_diff_types_configs_addition(self):
         quant_config1 = {
@@ -422,28 +421,28 @@ class TestQuantizationConfig(unittest.TestCase):
         combined_config = q_config + d_config
         combined_config_d = combined_config.to_dict()
         logger.info(combined_config)
-        self.assertIn("rtn", combined_config_d)
-        self.assertIn("gptq", combined_config_d)
+        assert "rtn" in combined_config_d
+        assert "gptq" in combined_config_d
 
     def test_json_file(self):
         qconfig = config.RTNConfig.from_json_file(self.json_filename)
-        self.assertEqual(qconfig.weight_group_size, 128)
+        assert qconfig.weight_group_size == 128
 
         os.remove(self.json_filename)
         qconfig.to_json_file(self.json_filename)
-        self.assertTrue(os.path.exists(self.json_filename))
+        assert os.path.exists(self.json_filename)
 
 
-class TestQuantConfigForAutotune(unittest.TestCase):
+class TestQuantConfigForAutotune:
     def test_expand_woq_config(self):
         # test the expand functionalities, the user is not aware it
         tune_config = config.RTNConfig(weight_bits=[4, 8])
         expand_config_list = config.RTNConfig.expand(tune_config)
-        self.assertEqual(expand_config_list[0]["weight_bits"], 4)
-        self.assertEqual(expand_config_list[1]["weight_bits"], 8)
+        assert expand_config_list[0]["weight_bits"] == 4
+        assert expand_config_list[1]["weight_bits"] == 8
 
 
-class TestComposableConfig(unittest.TestCase):
+class TestComposableConfig:
     def test_composable_config(self):
         qconfig1 = {
             "rtn": {
@@ -476,7 +475,7 @@ class TestComposableConfig(unittest.TestCase):
         qconfig1 = config.ComposableConfig([qconfig1])
         qconfig2 = config.ComposableConfig([qconfig2])
         qconfig = qconfig1 + qconfig2
-        self.assertEqual(len(qconfig.config_list), 2)
+        assert len(qconfig.config_list) == 2
 
     def test_composable_config_from_dict(self):
         qconfig1 = {
@@ -509,9 +508,5 @@ class TestComposableConfig(unittest.TestCase):
         qconfig1 = config.ComposableConfig.from_dict(qconfig1, config_registry=registered_configs)
         qconfig2 = config.ComposableConfig.from_dict(qconfig2, config_registry=registered_configs)
         qconfig = qconfig1 + qconfig2
-        self.assertEqual(qconfig.to_dict()["local"]["fc1"]["weight_group_size"], 32)
-        self.assertEqual(qconfig.to_dict()["local"]["fc2"]["weight_group_size"], 128)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert qconfig.to_dict()["local"]["fc1"]["weight_group_size"] == 32
+        assert qconfig.to_dict()["local"]["fc2"]["weight_group_size"] == 128

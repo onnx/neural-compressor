@@ -1,7 +1,5 @@
 """Tests for logger components."""
 
-import unittest
-
 from onnx_neural_compressor import logger
 
 log_msg_lst = [
@@ -20,7 +18,7 @@ log_msg_lst = [
 ]
 
 
-class TestLogger(unittest.TestCase):
+class TestLogger:
     def test_logger(self):
 
         for msg in log_msg_lst:
@@ -31,7 +29,3 @@ class TestLogger(unittest.TestCase):
             logger.fatal(msg)
             logger.info(msg)
             logger.warning(msg)
-
-
-if __name__ == "__main__":
-    unittest.main()

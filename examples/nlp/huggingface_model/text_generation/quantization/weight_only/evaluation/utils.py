@@ -36,7 +36,6 @@ class LMEvalParser:
         include_path=None,
         gen_kwargs=None,
         verbosity="INFO",
-        wandb_args="",
         predict_only=False,
         seed=[0, 1234, 1234],
         trust_remote_code=False,
@@ -61,7 +60,6 @@ class LMEvalParser:
         self.include_path = include_path
         self.gen_kwargs = gen_kwargs
         self.verbosity = verbosity
-        self.wandb_args = wandb_args
         self.predict_only = predict_only
         self.seed = seed
         self.trust_remote_code = trust_remote_code
