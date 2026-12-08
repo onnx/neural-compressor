@@ -21,7 +21,6 @@ import re
 import sys
 from pathlib import Path
 
-import lm_eval.logging_utils
 import lm_eval.tasks
 import lm_eval.utils
 import numpy as np
@@ -41,9 +40,6 @@ def _handle_non_serializable(o):
 
 
 def cli_evaluate(args) -> None:
-    if args.wandb_args:
-        wandb_logger = lm_eval.logging_utils.WandbLogger(**lm_eval.utils.simple_parse_args_string(args.wandb_args))
-
     eval_logger = lm_eval.utils.eval_logger
     eval_logger.setLevel(getattr(logging, f"{args.verbosity}"))
     eval_logger.info(f"Verbosity set to {args.verbosity}")
@@ -156,16 +152,6 @@ def cli_evaluate(args) -> None:
 
         batch_sizes = ",".join(map(str, results["config"]["batch_sizes"]))
 
-        # Add W&B logging
-        if args.wandb_args:
-            try:
-                wandb_logger.post_init(results)
-                wandb_logger.log_eval_result()
-                if args.log_samples:
-                    wandb_logger.log_eval_samples(samples)
-            except Exception as e:
-                eval_logger.info(f"Logging to Weights and Biases failed due to {e}")
-
         if args.output_path:
             output_path_file.open("w", encoding="utf-8").write(dumped)
 
@@ -189,9 +175,5 @@ def cli_evaluate(args) -> None:
         print(lm_eval.utils.make_table(results))
         if "groups" in results:
             print(lm_eval.utils.make_table(results, "groups"))
-
-        if args.wandb_args:
-            # Tear down wandb run once all the logging is done.
-            wandb_logger.run.finish()
 
     return results
