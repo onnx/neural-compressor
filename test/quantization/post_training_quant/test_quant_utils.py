@@ -1,5 +1,6 @@
 import numpy as np
 import onnx
+import pytest
 
 from onnx_neural_compressor.algorithms import utility as quant_utils
 
@@ -11,6 +12,26 @@ class TestQuantUtility:
         k_blocks = (100 - 1) // 32 + 1
         pad_data = quant_utils.pad_tensor(data, group_size, k_blocks)
         assert pad_data.shape == (k_blocks * group_size, 32)
+
+    @pytest.mark.parametrize(
+        "qtype, values",
+        [
+            (onnx.TensorProto.UINT8, [-1, 0, 254]),
+            (onnx.TensorProto.INT8, [-254, 0, 1]),
+        ],
+    )
+    def test_qdq_data_subtracts_zero_point_without_wraparound(self, qtype, values):
+        # Each range spans exactly 255 steps, so the scale is one.
+        data = np.array(values, dtype=np.float32)
+        result = quant_utils.qdq_data(data, qtype, sym=False)
+
+        np.testing.assert_array_equal(result, data)
+
+    def test_qdq_data_broadcasts_unsigned_group_zero_points(self):
+        data = np.array([[-1, 0, 14], [-28, 0, 2]], dtype=np.float32)
+        result = quant_utils.qdq_data(data, "uint4", sym=False, axis=1)
+
+        np.testing.assert_array_equal(result, data)
 
     def test_quant_dequant_data(self):
         data = np.random.random((100, 32))

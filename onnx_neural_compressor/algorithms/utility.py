@@ -272,7 +272,7 @@ def quantize_data(data, qType, sym, reduce_range=False, ratio=1.0, axis=None):
 
 def qdq_data(data, qType, sym, reduce_range=False, ratio=1.0, axis=None):
     _, _, zero_point, scale, quantized_data = quantize_data(data, qType, sym, reduce_range, ratio, axis)
-    return scale * (quantized_data - zero_point)
+    return dequantize_data_with_scale_zero(quantized_data, scale, zero_point)
 
 
 def is_B_transposed(node):
