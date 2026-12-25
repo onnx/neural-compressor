@@ -66,6 +66,7 @@ longer supported.
   weights, as `MatMulNBits` expects. Previously `weight_dtype="int"`, the default of
   `RTNConfig`, `GPTQConfig` and `AWQConfig`, packed signed values and the model silently
   returned wrong results. Regenerate models that were quantized this way.
+  See [#88](https://github.com/onnx/neural-compressor/pull/88).
 - `quantize()` keeps single-file models as single files instead of always writing an
   `.onnx_data` file, accepts an in-memory `onnx.ModelProto` as declared, and runs its
   graph optimization explicitly on `CPUExecutionProvider`.
