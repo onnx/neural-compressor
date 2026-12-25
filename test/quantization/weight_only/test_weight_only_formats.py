@@ -12,7 +12,7 @@ import pytest
 from packaging import version
 
 from onnx_neural_compressor import data_reader
-from onnx_neural_compressor.quantization import QuantFormat, matmul_nbits_quantizer
+from onnx_neural_compressor.quantization import QuantFormat, algorithm_entry, config, matmul_nbits_quantizer
 
 
 def _matmul_model(path, k=256, n=64, bias=False):
@@ -84,6 +84,21 @@ def test_qoperator_4bit_uses_matmulnbits(tmp_path):
     model = _quantize(_matmul_model(tmp_path / "model.onnx"), 4, QuantFormat.QOperator)
 
     assert [node.op_type for node in model.graph.node] == ["MatMulNBits"]
+
+
+@pytest.mark.parametrize("symmetric", [True, False])
+@pytest.mark.parametrize("weight_dtype", ["int", "uint"])
+@pytest.mark.parametrize("quant_format", [QuantFormat.QOperator, pytest.param(QuantFormat.QDQ, marks=requires_qdq)])
+def test_4bit_output_does_not_depend_on_weight_dtype(tmp_path, quant_format, weight_dtype, symmetric):
+    path = _matmul_model(tmp_path / "model.onnx")
+    quant_config = config.RTNConfig(weight_dtype=weight_dtype, weight_sym=symmetric, quant_format=quant_format)
+    model = algorithm_entry.rtn_quantize_entry(str(path), quant_config)
+
+    x = np.random.default_rng(1).standard_normal((1, 256)).astype(np.float32)
+    expected = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"]).run(None, {"X": x})[0]
+    actual = ort.InferenceSession(model.SerializeToString(), providers=["CPUExecutionProvider"]).run(None, {"X": x})[0]
+    # MatMulNBits reads its weights as unsigned, so signed ones gave an error above 2
+    assert np.linalg.norm(actual - expected) / np.linalg.norm(expected) < 0.25
 
 
 def test_simulated_8bit_quantization_warns(tmp_path, caplog):

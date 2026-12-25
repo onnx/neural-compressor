@@ -571,9 +571,10 @@ def quant_matmul_weight_only(
         new_nodes.append(dequant_node)
         new_inits.extend(inits)
     elif quant_format == 0:
+        # MatMulNBits stores unsigned weights, whatever dtype asks for
         _, _, zp, scale, q_weight = quantize_data(
             weight.T.reshape((-1, group_size)),
-            dtype + str(num_bits),
+            "uint" + str(num_bits),
             sym,
             ratio=ratio,
             axis=1,

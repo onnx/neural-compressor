@@ -62,6 +62,11 @@ longer supported.
   weights. Previously all non-4-bit weights stayed float32 (simulated quantization), so
   the model did not get smaller. That fallback, still used for 8-bit QOperator, now logs
   a warning. See [#78](https://github.com/onnx/neural-compressor/pull/78).
+- 4-bit weight-only quantization in the QOperator format now always packs unsigned
+  weights, as `MatMulNBits` expects. Previously `weight_dtype="int"`, the default of
+  `RTNConfig`, `GPTQConfig` and `AWQConfig`, packed signed values and the model silently
+  returned wrong results. Regenerate models that were quantized this way.
+  See [#88](https://github.com/onnx/neural-compressor/pull/88).
 - `quantize()` keeps single-file models as single files instead of always writing an
   `.onnx_data` file, accepts an in-memory `onnx.ModelProto` as declared, and runs its
   graph optimization explicitly on `CPUExecutionProvider`.
